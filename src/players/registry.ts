@@ -1,14 +1,15 @@
 // The strategies a player can be given, by name.
+import { heuristicV1 } from './heuristic-v1';
 import { randomV1 } from './random-v1';
 import type { AIStrategy } from './types';
 
 const STRATEGIES: ReadonlyMap<string, AIStrategy> = new Map(
-  [randomV1].map((strategy) => [strategy.name, strategy]),
+  [randomV1, heuristicV1].map((strategy) => [strategy.name, strategy]),
 );
 
 export const STRATEGY_NAMES: readonly string[] = Object.freeze([...STRATEGIES.keys()]);
 
-export const DEFAULT_STRATEGY: string = randomV1.name;
+export const DEFAULT_STRATEGY: string = heuristicV1.name;
 
 export class UnknownStrategyError extends Error {
   override name = 'UnknownStrategyError';

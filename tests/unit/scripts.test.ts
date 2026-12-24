@@ -9,6 +9,8 @@ import { getStrategy, type AIStrategy } from '@/src/players';
 
 const random = getStrategy('random-v1');
 
+const heuristic = getStrategy('heuristic-v1');
+
 const VIEW_FIELDS = [
   'gameId',
   'seat',
@@ -55,6 +57,33 @@ describe('playMatch', () => {
   });
 });
 
+describe('deals', () => {
+  /** The trumps and dealt hands of every round, as seen by `strategy` at all seats. */
+  function deals(strategy: AIStrategy, players: number): string[] {
+    const seen: string[] = [];
+    const watching: AIStrategy = {
+      name: 'watching-v1',
+      choose(view, moves, rng, knowledge) {
+        // Nothing placed by this seat yet: the hand is as dealt.
+        if (view.piles.every((pile) => pile.length === 0)) {
+          seen.push(JSON.stringify([view.round, view.seat, view.trumps, view.hand]));
+        }
+        return strategy.choose(view, moves, rng, knowledge);
+      },
+    };
+    const strategies = Array.from({ length: players }, () => watching);
+    playMatch({ strategies, seed: 'same-cards', gameId: 'game-0' });
+    return seen;
+  }
+
+  it.each([2, 3, 4, 5, 6])('do not depend on the strategies, %i players', (players) => {
+    const dealt = deals(random, players);
+
+    expect(dealt).toHaveLength(players * roundSizes(players).length);
+    expect(deals(heuristic, players)).toEqual(dealt);
+  });
+});
+
 describe('runSimulation', () => {
   const options = { strategies: [random], players: 4, games: 3, seed: 'sim' };
 
@@ -75,10 +104,12 @@ describe('runSimulation', () => {
 
 describe('evaluation', () => {
   it.each([2, 3, 4, 5, 6])('finds no difference between equal sides, %i players', (players) => {
-    const result = evaluate({ a: random, b: random, players, deals: 3, seed: 'eval' });
+    for (const side of [random, heuristic]) {
+      const result = evaluate({ a: side, b: side, players, deals: 3, seed: 'eval' });
 
-    expect(result.meanDifference).toBe(0);
-    expect(result.standardError).toBe(0);
+      expect(result.meanDifference).toBe(0);
+      expect(result.standardError).toBe(0);
+    }
   });
 
   it('summarizes deals by their differences', () => {

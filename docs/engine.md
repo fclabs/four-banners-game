@@ -6,7 +6,7 @@ see. It is pure and deterministic, lives in `src/engine`, and takes its data typ
 from `src/domain`.
 
 It does not store games, serve requests, choose moves for AI players or draw anything. The code
-that calls it (the caller) does that.
+that calls it (the caller) does that. AI moves are chosen by the [players](players.md).
 
 ## What it does
 
@@ -177,14 +177,16 @@ the [development guide](development.md).
 ## Tests
 
 `pnpm test` runs the unit tests. `pnpm test:sim` plays 1,000 games at each player count from 2 to 6
-with random legal moves, checking the table after every placement and replaying each game. It takes
-about a minute on a development laptop.
+with random legal moves, checking the table after every placement and replaying each game. That
+takes about a minute on a development laptop. The same command also runs the
+[player](players.md) simulations.
 
 ## Limits
 
 - 2 to 6 players. The rules also describe 7 and 8, which the engine rejects.
 - Past rounds' piles are not kept in the state or in views. They appear only in the events, so a
-  caller that wants history must keep the events.
+  caller that wants history must keep the events (`extendHistory` in the [players](players.md) does
+  this).
 - There is no function that rebuilds a game from a list of moves; call `createGame` and then
   `applyMove` for each.
 - The purity check does not see access through `globalThis.` (for example `globalThis.Date`). Do

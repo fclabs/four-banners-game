@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+import { playMatch } from '@/scripts/lib/match';
+import { roundSizes } from '@/src/domain/rules';
 import type { GameEvent, Knowledge, RevealedPile, Rng } from '@/src/domain/types';
 import {
   applyMove,
@@ -23,13 +25,16 @@ import {
 import { deepFreeze } from '../support/freeze';
 import { playRandomGame, seatsFor } from '../support/random-game';
 
+// Deals hearts as the first trump.
+const SEED = 'players-3';
+
 function context(): DecisionContext {
-  const { state } = createGame({ gameId: 'game-1', seats: seatsFor(3), seed: 'players' });
+  const { state } = createGame({ gameId: 'game-1', seats: seatsFor(3), seed: SEED });
   const seat = currentActor(state)!;
   return {
     view: tableViewFor(state, seat),
     legalMoves: legalMoves(state, seat),
-    rng: deriveRng('players', 'ai', seat, state.round, 0),
+    rng: deriveRng(SEED, 'ai', seat, state.round, 0),
     knowledge: { history: [], resolveBattle },
   };
 }
@@ -53,13 +58,57 @@ describe('random-v1', () => {
   });
 });
 
+describe('heuristic-v1', () => {
+  const heuristic = getStrategy('heuristic-v1');
+
+  it.each([2, 3, 4, 5, 6])('always returns one of the moves given, %i players', (players) => {
+    let decisions = 0;
+    const checked: AIStrategy = {
+      name: 'checked-v1',
+      choose(view, moves, rng, knowledge) {
+        const move = heuristic.choose(view, moves, rng, knowledge);
+        expect(moves.includes(move)).toBe(true);
+        decisions += 1;
+        return move;
+      },
+    };
+    const strategies = Array.from({ length: players }, () => checked);
+
+    for (const seed of ['legal-1', 'legal-2']) {
+      playMatch({ strategies, seed, gameId: 'game-1' });
+    }
+
+    const placements = players * roundSizes(players).reduce((sum, size) => sum + size, 0);
+    expect(decisions).toBe(2 * placements);
+  });
+
+  it('gives the same move for equal arguments', () => {
+    const first = context();
+    const second = context();
+    expect(first.view.trumps[0]).toBe('H');
+    const idFor = ({ view, legalMoves: moves, rng, knowledge }: DecisionContext) =>
+      heuristic.choose(view, moves, rng, knowledge).id;
+
+    expect(idFor(first)).toBe(idFor(second));
+    expect(idFor(first)).toBe(idFor(first));
+  });
+
+  it('changes none of its arguments', () => {
+    const { view, legalMoves: moves, rng, knowledge } = context();
+    deepFreeze([view, moves, knowledge]);
+
+    expect(moves).toContain(heuristic.choose(view, moves, rng, knowledge));
+  });
+});
+
 describe('getStrategy', () => {
   it.each(STRATEGY_NAMES)('returns the strategy called %s', (name) => {
     expect(getStrategy(name).name).toBe(name);
   });
 
-  it('has a registered default', () => {
-    expect(STRATEGY_NAMES).toContain(DEFAULT_STRATEGY);
+  it('defaults to the heuristic', () => {
+    expect(DEFAULT_STRATEGY).toBe('heuristic-v1');
+    expect(STRATEGY_NAMES).toEqual(['random-v1', 'heuristic-v1']);
   });
 
   it.each(['nope', 'constructor', ''])('rejects "%s"', (name) => {
