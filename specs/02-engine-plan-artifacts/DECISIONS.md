@@ -1,0 +1,18 @@
+# Decisions
+
+## D-001: `GameState` holds no derivable values (Iteration 1)
+**Context**: The spec leaves `GameState`'s fields to the implementer.
+**Decision**: Store `gameId`, `seed`, `seats`, `phase`, `round`, `dealer`, `trumps`, `hands`,
+`piles[pile][seat]`, `placements`, `scores`. Derive cards per player, pile count, round count and
+the current actor.
+**Rejected**: Storing `toAct`, `pileCount`, `cardsPerPlayer`, `rounds` (copies that can disagree).
+**Consequences**: The engine computes them when building views and events. `piles` has the same
+shape as `resolveBattle`'s input.
+
+## D-002: Trumps are suits; the 2s are not `Card` values (Iteration 1)
+**Context**: `Rank` starts at 3, but FR-104 shuffles the four 2s.
+**Decision**: `trumps` is `Suit[]` and no type or constant for the 2s exists. A Fisher–Yates
+shuffle of `SUITS` draws the same numbers and gives the same permutation as shuffling
+`['2S','2H','2D','2C']`.
+**Rejected**: Widening `Card` to include 2s.
+**Consequences**: The dealing code calls `rng.shuffle(SUITS)` first, then `rng.shuffle(DECK)`.

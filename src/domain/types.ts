@@ -1,0 +1,134 @@
+// Data types shared by the engine and the later layers. All of them are plain JSON, except `Rng`.
+import type { Card, Suit } from './cards';
+
+export type { Card, Rank, Suit } from './cards';
+
+export interface SeatInfo {
+  name: string;
+  kind: 'human' | 'ai';
+  strategy: string | null;
+}
+
+export interface LegalMove {
+  /** `place:${card}:${pile}` */
+  id: string;
+  card: Card;
+  /** From 1. */
+  pile: number;
+}
+
+export interface Rng {
+  /** A uniform integer in [min, max], both included. */
+  int(min: number, max: number): number;
+  /** A shuffled copy. */
+  shuffle<T>(items: readonly T[]): T[];
+}
+
+export type Phase = 'positioning' | 'game-over';
+
+export interface Placement {
+  seat: number;
+  /** From 1. */
+  pile: number;
+}
+
+/** The whole game, hidden information included: only the caller of the engine may hold it. */
+export interface GameState {
+  gameId: string;
+  seed: string;
+  seats: SeatInfo[];
+  phase: Phase;
+  /** From 1. Fixes the cards per player and the pile count. */
+  round: number;
+  dealer: number;
+  /** Suits of the four 2s, trump #1 first. */
+  trumps: Suit[];
+  /** `hands[seat]`, in hand order. */
+  hands: Card[][];
+  /** `piles[pile][seat]`, in position order. */
+  piles: Card[][][];
+  /** This round's placements, in order. */
+  placements: Placement[];
+  /** Totals per seat. */
+  scores: number[];
+}
+
+export interface PileResult {
+  pile: number;
+  leader: number;
+  leadSuit: Suit;
+  trump: Suit | null;
+  positions: { position: number; winner: number | null }[];
+  /** Per seat, this pile. */
+  points: number[];
+  /** `null` for the last pile. */
+  nextLeader: number | null;
+}
+
+export interface BattleResult {
+  piles: PileResult[];
+  /** Per seat, all piles. */
+  points: number[];
+}
+
+export interface TableView {
+  gameId: string;
+  seat: number;
+  seats: SeatInfo[];
+  phase: Phase;
+  round: number;
+  rounds: number;
+  cardsPerPlayer: number;
+  pileCount: number;
+  dealer: number;
+  toAct: number | null;
+  trumps: Suit[];
+  /** Own hand. */
+  hand: Card[];
+  /** Own piles: `piles[pile][position]`. */
+  piles: Card[][];
+  /** `pileCounts[seat][pile]` */
+  pileCounts: number[][];
+  /** Per seat. */
+  handCounts: number[];
+  /** This round's placements, in order. */
+  placements: Placement[];
+  /** Totals per seat. */
+  scores: number[];
+}
+
+export interface RankingEntry {
+  seat: number;
+  score: number;
+  place: number;
+}
+
+export type GameEvent =
+  | { type: 'game-started'; gameId: string; seats: SeatInfo[]; roundSizes: number[] }
+  | {
+      type: 'round-started';
+      round: number;
+      dealer: number;
+      cardsPerPlayer: number;
+      pileCount: number;
+      trumps: Suit[];
+    }
+  | { type: 'card-placed'; seat: number; pile: number; position: number }
+  | {
+      type: 'pile-revealed';
+      pile: number;
+      /** By seat. */
+      cards: Card[][];
+      leader: number;
+      leadSuit: Suit;
+      trump: Suit | null;
+    }
+  | { type: 'position-resolved'; pile: number; position: number; winner: number | null }
+  | { type: 'pile-completed'; pile: number; points: number[]; nextLeader: number | null }
+  | { type: 'round-completed'; round: number; points: number[]; totals: number[] }
+  | { type: 'game-over'; ranking: RankingEntry[] };
+
+export interface Transition {
+  state: GameState;
+  events: GameEvent[];
+}
