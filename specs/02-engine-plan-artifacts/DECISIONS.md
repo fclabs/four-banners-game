@@ -24,3 +24,18 @@ outside the seats). Card strings, duplicate cards, trump suits, pile count and p
 checked.
 **Rejected**: Validating game legality, which the positioning rules of the engine already ensure.
 **Consequences**: Callers other than the engine get a result for any well-shaped input.
+
+## D-004: The last round's `placements` remain after the game ends (Iteration 3)
+**Context**: FR-111 says the last round's piles remain; it says nothing about `placements`,
+described as this round's placements.
+**Decision**: Keep them, with `round`, `dealer` and `trumps`: all describe the last round, which has
+no successor. `toAct` is `null`.
+**Rejected**: Emptying `placements` at game over.
+**Consequences**: A final view shows the order in which the kept piles were filled.
+
+## D-005: Extra seat properties are dropped (Iteration 3)
+**Context**: FR-112 allows a view exactly the listed fields, and a caller may pass seat objects
+carrying more (a token, say).
+**Decision**: Copy `name`, `kind` and `strategy` only, into state, events and views.
+**Rejected**: Copying seat objects whole.
+**Consequences**: Later layers must keep any other per-seat data outside `GameState`.

@@ -1,17 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { SUITS, type Card, type Suit } from '@/src/domain/cards';
 import { resolveBattle } from '@/src/engine/battle';
+import { deepFreeze } from '../support/freeze';
 
 // Trumps of piles 1 to 4.
 const TRUMPS: Suit[] = ['H', 'S', 'D', 'C'];
-
-function deepFreeze<T>(value: T): T {
-  if (typeof value === 'object' && value !== null) {
-    Object.values(value).forEach(deepFreeze);
-    Object.freeze(value);
-  }
-  return value;
-}
 
 function winnersOf(pile: Card[][], trumps: Suit[], leader = 0): (number | null)[] {
   return resolveBattle([pile], trumps, leader).piles[0]!.positions.map((p) => p.winner);

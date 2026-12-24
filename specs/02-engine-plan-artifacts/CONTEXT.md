@@ -1,9 +1,9 @@
 # Context
 
 ## Current state
-Milestone 1 (domain and engine), iterations 1 and 2 of 4 done on branch `feat/milestones-0-1` (never
-pushed). Domain types, rule tables, seeded random streams, battle resolution and ranking exist. No game
-flow, views or `src/engine/index.ts` yet.
+Milestone 1 (domain and engine), iterations 1 to 3 of 4 done on branch `feat/milestones-0-1` (never
+pushed). A whole game can be created, played to the end and viewed per seat through
+`src/engine/index.ts`. Left: purity lint rules, simulation tests and docs (iteration 4).
 
 ## File map
 - `src/domain/cards.ts`: suits, ranks, `Card`, deck, hand order.
@@ -12,8 +12,15 @@ flow, views or `src/engine/index.ts` yet.
 - `src/engine/rng.ts`: `deriveRng` (copied from `la-podrida-game`).
 - `src/engine/battle.ts`: `resolveBattle`.
 - `src/engine/ranking.ts`: `rankScores`.
+- `src/engine/game.ts`: `createGame`, `currentActor`, `legalMoves`, `applyMove`, dealing and end of
+  round.
+- `src/engine/view.ts`: `tableViewFor`.
+- `src/engine/errors.ts`: `SetupError`, `IllegalMoveError`.
+- `src/engine/index.ts`: the public API.
 - `src/{players,service,state,storage}/`, `scripts/`: empty (`.gitkeep`).
-- `tests/unit/{cards,rules,rng,battle,ranking}.test.ts`, plus the scaffold's `dependency-versions` and
+- `tests/support/random-game.ts`: `playRandomGame`, `seatsFor`; `tests/support/freeze.ts`:
+  `deepFreeze`.
+- `tests/unit/{cards,rules,rng,battle,ranking,game-setup,game-moves,game-flow,view}.test.ts`, plus the scaffold's `dependency-versions` and
   `layer-boundaries` tests.
 - Scaffold files (toolchain, `app/`, `tools/eslint-rules/`, CI, `docs/development.md`): see
   `specs/01-scaffold-plan-artifacts/CONTEXT.md`.
@@ -38,6 +45,20 @@ flow, views or `src/engine/index.ts` yet.
 - `GameState`: `gameId`, `seed`, `seats`, `phase`, `round`, `dealer`, `trumps: Suit[]`,
   `hands[seat]`, `piles[pile][seat]` (position order), `placements` (this round), `scores`.
 
+`src/engine/index.ts` (the public API; data types come from `src/domain`)
+- `createGame({gameId, seats, seed}): Transition`; `SetupError` names every problem, joined by `; `.
+- `currentActor(state): number | null`.
+- `legalMoves(state, seat): LegalMove[]`; `[]` for a non-actor; `RangeError` outside the seats.
+- `applyMove(state, seat, moveId): Transition`; throws `IllegalMoveError` with `reason`
+  `'game-over' | 'not-your-turn' | 'unknown-move'` (type `IllegalMoveReason`), checked in that order.
+- `tableViewFor(state, seat): TableView`; `RangeError` outside the seats.
+- `resolveBattle`, `rankScores`, `deriveRng`, `SetupError`, `IllegalMoveError`.
+
+Test helpers
+- `playRandomGame(players, seed): Generator<{before: GameState | null, move: {seat, id} | null,
+  state, events}>`: first the creation (`before` and `move` null), then every placement to the end.
+- `seatsFor(players): SeatInfo[]`.
+
 `src/engine/rng.ts`
 - `deriveRng(seed, ...labels): Rng`; also `rngFromSource(next)`, `createXoshiro128ss(words)`.
 
@@ -58,6 +79,9 @@ flow, views or `src/engine/index.ts` yet.
 - State, events and views are plain JSON.
 - `GameState` stores no derivable values: cards per player, pile count and round count come from
   `rules.ts`; the current actor is `(dealer + 1 + placements.length) % N` while positioning.
+- Engine functions never change their arguments: `applyMove` works on a `structuredClone`.
+- Seats are copied field by field (`name`, `kind`, `strategy`) into state, events and views.
+- At game over `round`, `dealer`, `trumps`, `piles` and `placements` are those of the last round.
 - Layer rules and Vitest layout: unchanged from the scaffold.
 
 ## Commands
