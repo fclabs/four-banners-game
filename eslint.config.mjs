@@ -6,7 +6,8 @@
 //   3. TypeScript rules (**/*.{ts,tsx,mts,cts})
 //   4. Next.js rules (app/**)
 //   5. Layer boundaries (src/**, app/** except app/api/**): local rule.
-//   6. eslint-config-prettier — must stay last so it turns off any stylistic rule above.
+//   6. Core purity (src/{domain,engine,players}/**): no clock, ambient randomness or I/O globals.
+//   7. eslint-config-prettier — must stay last so it turns off any stylistic rule above.
 import js from '@eslint/js';
 import nextPlugin from '@next/eslint-plugin-next';
 import prettierConfig from 'eslint-config-prettier/flat';
@@ -42,6 +43,19 @@ const LAYER_BOUNDARIES = {
   ui: { dir: 'app', exclude: ['app/api'], typeOnlyFrom: ['domain'] },
 };
 
+// Globals the core may not use: the same seed and moves must always give the same game. Access
+// through `globalThis.` is not reported.
+const IMPURE_GLOBALS = [
+  'Date',
+  'crypto',
+  'performance',
+  'process',
+  'fetch',
+  'setTimeout',
+  'setInterval',
+];
+const PURITY_MESSAGE = 'The core must be pure: the same seed and moves must give the same game.';
+
 export default defineConfig(
   // 1. Global ignores (generated output and dependencies).
   globalIgnores(['.next/', 'node_modules/', 'coverage/', 'next-env.d.ts']),
@@ -66,6 +80,21 @@ export default defineConfig(
     rules: { 'layer-boundaries/imports': ['error', LAYER_BOUNDARIES] },
   },
 
-  // 6. Disable stylistic rules that conflict with Prettier. Keep last.
+  // 6. Core purity.
+  {
+    files: [`src/{domain,engine,players}/**/*.${SOURCE_EXT}`],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...IMPURE_GLOBALS.map((name) => ({ name, message: PURITY_MESSAGE })),
+      ],
+      'no-restricted-properties': [
+        'error',
+        { object: 'Math', property: 'random', message: PURITY_MESSAGE },
+      ],
+    },
+  },
+
+  // 7. Disable stylistic rules that conflict with Prettier. Keep last.
   prettierConfig,
 );

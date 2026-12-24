@@ -1,9 +1,10 @@
 # Context
 
 ## Current state
-Milestone 1 (domain and engine), iterations 1 to 3 of 4 done on branch `feat/milestones-0-1` (never
-pushed). A whole game can be created, played to the end and viewed per seat through
-`src/engine/index.ts`. Left: purity lint rules, simulation tests and docs (iteration 4).
+Milestone 1 (domain and engine) is complete: all 4 iterations are on branch `feat/milestones-0-1`
+(never pushed). A whole game can be created, played to the end and viewed per seat through
+`src/engine/index.ts`; the core is linted for purity, simulated at scale and documented in
+`docs/engine.md`.
 
 ## File map
 - `src/domain/cards.ts`: suits, ranks, `Card`, deck, hand order.
@@ -18,10 +19,13 @@ pushed). A whole game can be created, played to the end and viewed per seat thro
 - `src/engine/errors.ts`: `SetupError`, `IllegalMoveError`.
 - `src/engine/index.ts`: the public API.
 - `src/{players,service,state,storage}/`, `scripts/`: empty (`.gitkeep`).
+- `eslint.config.mjs`: layer boundaries and, for `src/{domain,engine,players}`, the purity rules.
+- `tests/sim/games.test.ts`: 1,000 random games per player count 2 to 6, about 50 s.
+- `docs/engine.md`: the engine's public documentation; `docs/development.md`, `README.md` updated.
 - `tests/support/random-game.ts`: `playRandomGame`, `seatsFor`; `tests/support/freeze.ts`:
   `deepFreeze`.
-- `tests/unit/{cards,rules,rng,battle,ranking,game-setup,game-moves,game-flow,view}.test.ts`, plus the scaffold's `dependency-versions` and
-  `layer-boundaries` tests.
+- `tests/unit/{cards,rules,rng,battle,ranking,game-setup,game-moves,game-flow,view,
+  purity-rules}.test.ts`, plus the scaffold's `dependency-versions` and `layer-boundaries` tests.
 - Scaffold files (toolchain, `app/`, `tools/eslint-rules/`, CI, `docs/development.md`): see
   `specs/01-scaffold-plan-artifacts/CONTEXT.md`.
 
@@ -82,13 +86,17 @@ Test helpers
 - Engine functions never change their arguments: `applyMove` works on a `structuredClone`.
 - Seats are copied field by field (`name`, `kind`, `strategy`) into state, events and views.
 - At game over `round`, `dealer`, `trumps`, `piles` and `placements` are those of the last round.
-- Layer rules and Vitest layout: unchanged from the scaffold.
+- Layer rules and Vitest layout: unchanged from the scaffold. `vitest.sim.config.ts` sets a 300 s
+  test timeout.
+- The core may not use `Date`, `Math.random`, `crypto`, `performance`, `process`, `fetch`,
+  `setTimeout` or `setInterval`.
 
 ## Commands
 Node 24 is required: `npx -y -p node@24 -c 'pnpm <script>'` (`typecheck`, `lint`, `test`,
 `build`, `test:sim`). Do not put `${...}` inside the `-c` string: npm rejects it.
 
 ## Known gaps
-- `docs/development.md` still says `@noble/hashes` is not installed (docs are iteration 4).
-- Purity lint rules for `domain`, `engine`, `players` are not in place yet (iteration 4).
+- The purity rules do not report access through `globalThis.`.
+- A comment in `.github/workflows/ci.yml` still says the simulation job "passes while there are
+  none".
 - Hosted CI not yet observed.

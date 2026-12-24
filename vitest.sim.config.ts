@@ -15,5 +15,7 @@ export default defineConfig({
     environment: 'node',
     include: ['tests/sim/**/*.test.ts'],
     passWithNoTests: true,
+    // Each test plays thousands of games; the whole run has a budget of 300 s.
+    testTimeout: 300_000,
   },
 });

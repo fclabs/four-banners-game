@@ -39,3 +39,11 @@ carrying more (a token, say).
 **Decision**: Copy `name`, `kind` and `strategy` only, into state, events and views.
 **Rejected**: Copying seat objects whole.
 **Consequences**: Later layers must keep any other per-seat data outside `GameState`.
+
+## D-006: Purity is enforced with ESLint's own restriction rules (Iteration 4)
+**Context**: BR-108 forbids a list of names in the core folders.
+**Decision**: `no-restricted-globals` and `no-restricted-properties` (`Math.random`) in their own
+config block for `src/{domain,engine,players}`, with default options.
+**Rejected**: A local rule, or extending `layer-boundaries`, which only looks at imports.
+**Consequences**: Access through `globalThis.` is not reported; `docs/engine.md` and
+`docs/development.md` state it.

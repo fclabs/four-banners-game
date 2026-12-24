@@ -27,7 +27,7 @@ npx -y -p node@24 -c 'pnpm install --frozen-lockfile'
 | `pnpm lint`      | ESLint with zero warnings allowed, then the Prettier check          |
 | `pnpm format`    | Rewrite files with Prettier                                         |
 | `pnpm test`      | Unit tests: `tests/unit/**/*.test.ts`                               |
-| `pnpm test:sim`  | Simulation tests: `tests/sim/**/*.test.ts`; passes when there are none |
+| `pnpm test:sim`  | Simulation tests: `tests/sim/**/*.test.ts` (about a minute)       |
 | `pnpm build`     | Production build                                                    |
 | `pnpm start`     | Serve the production build (run `pnpm build` first)                 |
 
@@ -50,10 +50,12 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm test:sim
 | `src/storage/`        | Object store drivers                                            |
 | `scripts/`            | Simulator and strategy evaluation                               |
 | `tests/unit/`         | Unit tests                                                      |
+| `tests/sim/`          | Simulation tests: thousands of games                            |
+| `tests/support/`      | Helpers shared by tests                                         |
 | `tools/eslint-rules/` | Local ESLint rules                                              |
 
-The `src/` folders and `scripts/` are still empty; the table says what belongs in each. Add
-simulation tests under `tests/sim/`.
+`src/domain/` and `src/engine/` hold the [game engine](engine.md). The other `src/` folders and
+`scripts/` are still empty; the table says what belongs in each.
 
 The `@/` import alias points to the repository root, for example `@/src/domain/…`. It is defined
 in `tsconfig.json` and in both Vitest configs (`vitest.config.ts`, `vitest.sim.config.ts`); keep
@@ -76,8 +78,8 @@ Dependencies point inward. `pnpm lint` enforces this with the local rule
 | `app/api/`                  | not checked                                              | not checked                       |
 
 "`fs`" means `fs` and `node:fs`, including subpaths such as `node:fs/promises`. Package subpaths
-such as `@noble/hashes/sha2.js` count as the package. `zod` and `@noble/hashes` are not installed
-yet; add them as exact-version dependencies when code first needs them.
+such as `@noble/hashes/sha2.js` count as the package. `zod` is not installed yet; add it as an
+exact-version dependency when code first needs it.
 
 Why:
 
@@ -101,6 +103,14 @@ The matrix is `LAYER_BOUNDARIES` in `eslint.config.mjs`; the rule itself is
 sources through the project's ESLint config, so add a case there with every change. A new core
 layer needs an `externals` list: that is what closes it to other packages and to the rest of the
 repository.
+
+## Purity rules
+
+The core (`src/domain`, `src/engine`, `src/players`) may not use `Date`, `Math.random`, `crypto`,
+`performance`, `process`, `fetch`, `setTimeout` or `setInterval`: the same seed and moves must
+always give the same game. Take randomness from `deriveRng`. `pnpm lint` reports these names through
+ESLint's `no-restricted-globals` and `no-restricted-properties`, configured in `eslint.config.mjs`
+and tested by `tests/unit/purity-rules.test.ts`.
 
 ## Dependencies and configuration
 
@@ -128,6 +138,7 @@ gate's `needs` list, or its failure will not block anything.
 - The layer rule checks static `import` and `export … from` declarations only. Dynamic `import()`
   and `require()` are not checked, so do not use them to cross a layer.
 - The layer rule does not check `app/api/`, `scripts/` or `tests/`.
+- The purity rules do not report access through `globalThis.`, such as `globalThis.Date`.
 - The CI workflow has not yet run on GitHub's hosted runners. Its `pnpm` commands have been run
   locally; watch the first pull request.
 - There is no UI test setup, Dockerfile or image publishing yet.
