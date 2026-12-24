@@ -67,10 +67,10 @@ Two rules apply once a strategy is released:
 
 - **A change in behaviour gets a new name** (`heuristic-v2`), so that games in progress keep the
   opponents they started with.
-- **A strategy becomes the default only if it is clearly stronger and fast enough.** `pnpm eval`
-  with 200 deals, comparing it with `random-v1`, must give at every player count from 2 to 6 a mean
-  difference that stays above 0 after subtracting 3 standard errors. Every decision must take under
-  50 ms, and under 1 ms on average, on a development laptop (Apple silicon).
+- **A strategy becomes the default only if it beats the current default and is fast enough.**
+  `pnpm eval --a <new> --b <current default>` with 200 deals must give, at every player count from 2
+  to 6, a mean difference that stays above 0 after subtracting 3 standard errors. Every decision must
+  take under 50 ms, and under 1 ms on average, on a development laptop (Apple silicon).
 
 ## How `heuristic-v1` thinks
 
