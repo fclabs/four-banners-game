@@ -20,3 +20,10 @@ restricted only in the layers and `fs` modules they import. The reference's `con
 `score` layer are dropped.
 **Rejected**: A per-layer `config` flag, which would only repeat what `externals` already says.
 **Consequences**: A new core layer must set `externals`; `src/config` is open to outer layers.
+
+## D-004: Keep the reference's CI concurrency group and gate script (Iteration 3)
+**Context**: The spec lists the jobs and the gate but not superseded runs.
+**Decision**: Copy the reference workflow without `docker`, including `concurrency` with
+`cancel-in-progress` and the `grep` gate over `toJSON(needs)`; rewrite the `sim` job comment.
+**Rejected**: Dropping `concurrency`; a gate using `jq` or per-job expressions.
+**Consequences**: New jobs only need adding to `gate`'s `needs`.

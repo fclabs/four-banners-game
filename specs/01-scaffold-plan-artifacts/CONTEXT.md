@@ -1,14 +1,16 @@
 # Context
 
 ## Current state
-Iterations 1 and 2 done on branch `feat/milestones-0-1` (never pushed): toolchain, empty Next.js
-app, and layer boundaries enforced by `pnpm lint`. No game code; no CI, README or
-`docs/development.md` yet (Iteration 3).
+Scaffold (milestone 0) complete: all three iterations done on branch `feat/milestones-0-1` (never
+pushed). Toolchain, empty Next.js app, layer boundaries, CI workflow and documentation. No game
+code. The CI workflow has not run on GitHub yet (needs a push and a pull request).
 
 ## File map
 - `package.json`, `pnpm-lock.yaml`: exact-pinned dependencies, scripts.
 - `tsconfig.json`, `next.config.ts`, `eslint.config.mjs`, `.prettierrc.json`, `.prettierignore`,
   `vitest.config.ts`, `vitest.sim.config.ts`, `.gitignore`, `.nvmrc`.
+- `.github/workflows/ci.yml`: pull-request jobs `check` and `sim`, plus `gate` (`CI gate`).
+- `README.md`, `docs/development.md`: overview and developer guide.
 - `tools/eslint-rules/layer-boundaries.mjs`: local rule `layer-boundaries/imports`.
 - `app/layout.tsx` (`lang="es"`, title "Four Banners"), `app/page.tsx` (heading "Four Banners").
 - `src/{domain,engine,players,service,state,storage}/`, `scripts/`: empty (`.gitkeep`).
@@ -32,6 +34,8 @@ app, and layer boundaries enforced by `pnpm lint`. No game code; no CI, README o
     `service` → all. Files outside every layer in `src/` → all but `service`.
   - `fs`/`node:fs`: only `src/storage`, among `src/` and `app/`.
   - `app/**` (not `app/api/**`, which is exempt): type-only imports from `src/domain` only.
+- Every new CI job must be added to `gate`'s `needs`.
+- Keep `docs/development.md` in step when scripts, layers or CI change.
 - Prettier skips `docs/`, `specs/`, `pnpm-lock.yaml`, `.next/`, `coverage/`.
 
 ## Commands
@@ -39,6 +43,7 @@ Node 24 is required: `npx -y -p node@24 -c 'pnpm <script>'`.
 Install: `pnpm install --frozen-lockfile`.
 
 ## Known gaps
-- No CI, README or developer documentation yet.
-- The boundary rule does not check dynamic `import()` or `require()` (spec).
+- Hosted CI not yet observed; branch protection not configured (out of scope).
+- The boundary rule does not check dynamic `import()` or `require()` (spec), nor `app/api/`,
+  `scripts/` or `tests/`.
 - `tests/sim/` does not exist until a simulation test is added.
