@@ -1,17 +1,19 @@
 # Context
 
 ## Current state
-Milestone 1 (domain and engine), iteration 1 of 4 done on branch `feat/milestones-0-1` (never
-pushed). Domain types, rule tables and seeded random streams exist. No battle, ranking, game flow
-or views yet.
+Milestone 1 (domain and engine), iterations 1 and 2 of 4 done on branch `feat/milestones-0-1` (never
+pushed). Domain types, rule tables, seeded random streams, battle resolution and ranking exist. No game
+flow, views or `src/engine/index.ts` yet.
 
 ## File map
 - `src/domain/cards.ts`: suits, ranks, `Card`, deck, hand order.
 - `src/domain/rules.ts`: player limits, round plan, pile table.
 - `src/domain/types.ts`: every other data type, `GameState` and the `GameEvent` union included.
 - `src/engine/rng.ts`: `deriveRng` (copied from `la-podrida-game`).
+- `src/engine/battle.ts`: `resolveBattle`.
+- `src/engine/ranking.ts`: `rankScores`.
 - `src/{players,service,state,storage}/`, `scripts/`: empty (`.gitkeep`).
-- `tests/unit/{cards,rules,rng}.test.ts`, plus the scaffold's `dependency-versions` and
+- `tests/unit/{cards,rules,rng,battle,ranking}.test.ts`, plus the scaffold's `dependency-versions` and
   `layer-boundaries` tests.
 - Scaffold files (toolchain, `app/`, `tools/eslint-rules/`, CI, `docs/development.md`): see
   `specs/01-scaffold-plan-artifacts/CONTEXT.md`.
@@ -38,6 +40,18 @@ or views yet.
 
 `src/engine/rng.ts`
 - `deriveRng(seed, ...labels): Rng`; also `rngFromSource(next)`, `createXoshiro128ss(words)`.
+
+`src/engine/battle.ts`
+- `resolveBattle(piles: readonly Card[][][], trumps: readonly Suit[], leader: number):
+  BattleResult`. `piles[pile][seat]` in position order; throws `RangeError` on invalid input.
+- Result: `piles[i]` is `{pile, leader, leadSuit, trump, positions: [{position, winner}],
+  points, nextLeader}` with `positions` as long as the pile's longest list, `points` per seat,
+  `winner` null when nobody wins, `trump` null for piles 5 and up, `nextLeader` null on the last
+  pile. Top-level `points` is the per-seat sum.
+
+`src/engine/ranking.ts`
+- `rankScores(scores: readonly number[]): RankingEntry[]` (`scores` by seat; sorted by score
+  high first then seat; places 1, 1, 3).
 
 ## Conventions & invariants
 - Piles, positions and rounds are numbered from 1; arrays index from 0. Seats from 0.

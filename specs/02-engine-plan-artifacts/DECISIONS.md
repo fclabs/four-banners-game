@@ -16,3 +16,11 @@ shuffle of `SUITS` draws the same numbers and gives the same permutation as shuf
 `['2S','2H','2D','2C']`.
 **Rejected**: Widening `Card` to include 2s.
 **Consequences**: The dealing code calls `rng.shuffle(SUITS)` first, then `rng.shuffle(DECK)`.
+
+## D-003: `resolveBattle` validates shape only (Iteration 2)
+**Context**: FR-115 lists the inputs that throw.
+**Decision**: Check exactly that list (the seat count is that of pile 1; a non-integer leader is
+outside the seats). Card strings, duplicate cards, trump suits, pile count and pile size are not
+checked.
+**Rejected**: Validating game legality, which the positioning rules of the engine already ensure.
+**Consequences**: Callers other than the engine get a result for any well-shaped input.
