@@ -5,14 +5,42 @@
 //   2. Base JS rules (all linted files)
 //   3. TypeScript rules (**/*.{ts,tsx,mts,cts})
 //   4. Next.js rules (app/**)
-//   5. eslint-config-prettier — must stay last so it turns off any stylistic rule above.
+//   5. Layer boundaries (src/**, app/** except app/api/**): local rule.
+//   6. eslint-config-prettier — must stay last so it turns off any stylistic rule above.
 import js from '@eslint/js';
 import nextPlugin from '@next/eslint-plugin-next';
 import prettierConfig from 'eslint-config-prettier/flat';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
+import layerBoundaries from './tools/eslint-rules/layer-boundaries.mjs';
 
 const TS_FILES = ['**/*.{ts,tsx,mts,cts}'];
+const SOURCE_EXT = '{ts,tsx,mts,cts,js,jsx,mjs,cjs}';
+
+// The only packages the core (domain, engine, players) may import, subpaths included.
+const CORE_EXTERNALS = ['zod', '@noble/hashes'];
+
+// Layer import matrix; change the boundaries here. A layer may always import its own folder.
+// `layers`: other layers it may import. `externals`: marks a core layer, which may import only
+// these packages and no internal path outside `layers`. The other layers are restricted only in
+// which layers (and `io` modules) they import.
+const LAYER_BOUNDARIES = {
+  srcDir: 'src',
+  layers: {
+    domain: { layers: [], externals: CORE_EXTERNALS },
+    engine: { layers: ['domain'], externals: CORE_EXTERNALS },
+    players: { layers: ['domain'], externals: CORE_EXTERNALS },
+    state: { layers: ['storage', 'domain'] },
+    storage: { layers: ['domain', 'engine', 'players', 'state'] },
+    service: { layers: ['domain', 'engine', 'players', 'state', 'storage'] },
+  },
+  // Files in src/ outside every layer may import any layer except these.
+  unimportable: ['service'],
+  // Filesystem modules, subpaths included: only storage, within src/ and the UI.
+  io: { modules: ['fs', 'node:fs'], allowedIn: ['storage'] },
+  // UI (app/** except app/api/**): type-only imports from src/, and only from these layers.
+  ui: { dir: 'app', exclude: ['app/api'], typeOnlyFrom: ['domain'] },
+};
 
 export default defineConfig(
   // 1. Global ignores (generated output and dependencies).
@@ -30,6 +58,14 @@ export default defineConfig(
     files: ['app/**/*.{ts,tsx}'],
   },
 
-  // 5. Disable stylistic rules that conflict with Prettier. Keep last.
+  // 5. Layer boundaries. One block; the rule picks the policy from the file's path.
+  {
+    files: [`src/**/*.${SOURCE_EXT}`, `app/**/*.${SOURCE_EXT}`],
+    ignores: ['app/api/**'],
+    plugins: { 'layer-boundaries': layerBoundaries },
+    rules: { 'layer-boundaries/imports': ['error', LAYER_BOUNDARIES] },
+  },
+
+  // 6. Disable stylistic rules that conflict with Prettier. Keep last.
   prettierConfig,
 );
