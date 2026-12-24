@@ -132,3 +132,26 @@ export interface Transition {
   state: GameState;
   events: GameEvent[];
 }
+
+/** What an AI player sees of the game. */
+export type PlayerView = TableView;
+
+/** One pile of a past round, as everyone saw it turned up. */
+export interface RevealedPile {
+  round: number;
+  /** From 1. */
+  pile: number;
+  trump: Suit | null;
+  leader: number;
+  leadSuit: Suit;
+  /** By seat. */
+  cards: Card[][];
+}
+
+/** What a strategy knows beyond its view. */
+export interface Knowledge {
+  /** Past rounds, oldest first. */
+  history: RevealedPile[];
+  /** The engine's battle resolution, handed over because players may not import the engine. */
+  resolveBattle(piles: Card[][][], trumps: Suit[], leader: number): BattleResult;
+}

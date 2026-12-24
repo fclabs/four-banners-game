@@ -15,7 +15,9 @@
     "lint": "eslint . --max-warnings 0 && prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:sim": "vitest run --config vitest.sim.config.ts"
+    "test:sim": "vitest run --config vitest.sim.config.ts",
+    "simulate": "tsx scripts/simulate.ts",
+    "eval": "tsx scripts/eval.ts"
   },
   "dependencies": {
     "@noble/hashes": "2.4.0",
@@ -32,6 +34,7 @@
     "eslint": "10.15.0",
     "eslint-config-prettier": "10.1.8",
     "prettier": "3.10.1",
+    "tsx": "4.23.15",
     "typescript": "6.0.3",
     "typescript-eslint": "8.73.0",
     "vite": "8.3.8",
