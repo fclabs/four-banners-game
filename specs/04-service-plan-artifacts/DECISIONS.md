@@ -93,3 +93,23 @@
   `since` above the latest version is invalid (FR-418), so it is logged as `null`.
 - Rejected: the reference's logging of `version` only after the whole body parsed.
 - Consequences: `submitMoveHandler` checks `version` once on its own before parsing the body.
+
+## D-011: The cleanup is only what the schedule needs (Iteration 5)
+
+- Context: the reference serves the same code to a cron route, with a batch cap, a list-round limit,
+  result counts, a success log line and a configurable page size.
+- Decision: `runCleanup` returns nothing and logs nothing on success; no cap, no round limit; pages
+  follow the list cursor, so a walk always ends. The scheduler starts the next timer when a run
+  ends, the startup run included.
+- Rejected: porting the cron-route parts; the spec states none of them.
+- Consequences: an operator sees only failures. Tests force small pages by wrapping the store.
+
+## D-012: Retention on the memory driver is left ineffective (Iteration 5)
+
+- Context: under `next start`, `instrumentation.ts` and the routes load separate copies of
+  `src/storage`, so each has its own shared `MemoryObjectStore` (the open point of D-002). A game
+  created over HTTP was not visible to a probe in the scheduler.
+- Decision: leave it. The fix belongs in `src/storage/index.ts`, outside this iteration.
+- Rejected: keeping the store on `globalThis` without it being in scope.
+- Consequences: a memory-driver server never deletes games while it runs (they are lost on restart).
+  The file driver, the default, is not affected.

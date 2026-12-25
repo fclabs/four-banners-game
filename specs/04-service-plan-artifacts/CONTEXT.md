@@ -1,6 +1,6 @@
 # Context: milestone 3 (storage, service and protocol)
 
-State after Iteration 4. Branch `fedecasta-ai/write-milestone-3-spec`. The plan's working rules name
+State after Iteration 5. Branch `fedecasta-ai/write-milestone-3-spec`. The plan's working rules name
 `fedecasta-ai/huchen`, which is out of date: stay on the current branch, never push.
 
 ## Current state
@@ -11,7 +11,8 @@ State after Iteration 4. Branch `fedecasta-ai/write-milestone-3-spec`. The plan'
 - `GameService` creates, reads and plays whole games.
 - `app/api` serves the three game routes over it, with auth, validation, error mapping and request
   logs.
-- No retention job, `instrumentation.ts`, restart test or API documentation yet.
+- A production server deletes expired games at startup and daily (file driver; see Known gaps).
+- No restart test or API documentation yet.
 
 ## File map (added in this milestone)
 
@@ -49,6 +50,10 @@ State after Iteration 4. Branch `fedecasta-ai/write-milestone-3-spec`. The plan'
 | `app/api/_lib/errors.ts` | `toErrorResponse`, the only place with error statuses and messages |
 | `app/api/_lib/{log,http}.ts` | `withRequestLog`, `consoleLog`; `jsonResponse` |
 | `app/api/_lib/{service-factory,default-deps}.ts` | `getService`; `defaultDeps` |
+| `app/api/_lib/cleanup.ts` | `runCleanup`, `runScheduledCleanup`, `CLEANUP_ROUTE` |
+| `app/api/_lib/cleanup-scheduler.ts` | `startCleanupScheduler` |
+| `instrumentation.ts` | `register()`: starts the scheduler in a production Node.js server |
+| `tests/unit/retention/{cleanup,scheduler}.test.ts` | Retention tests; `scheduler` also covers `register` |
 | `tests/unit/api/fixtures.ts` | `harness()`: handlers with captured logs; checks headers and schema of every response |
 | `tests/unit/api/{requests,logging,routes,leaks}.test.ts` | API tests; `routes` uses the real factory and env |
 
@@ -211,6 +216,30 @@ curl -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
   -d '{"version":0,"moveId":"<legalMoves[].id>","clientRequestId":"c1"}' localhost:3000/api/games/$ID/moves
 ```
 
+## Retention
+
+```ts
+// cleanup.ts
+runCleanup({ store, now: Date, retentionDays }): Promise<void>   // throws store errors
+runScheduledCleanup(deps?: { getConfig, getStore, now, log }): Promise<void> // never throws
+// cleanup-scheduler.ts
+startCleanupScheduler(): void // once per process; runs now, then at each 03:00 local
+```
+
+- A game is expired when its marker's UTC day is strictly earlier than that of
+  `now - retentionDays` days. The walk over `index/created/` stops at the first unexpired marker.
+- Per game: every `games/{id}/` key page by page, then the marker. No cap. No document is read.
+- A key under the index that is not a marker is skipped and never deleted.
+- The next run is scheduled when the previous one ends, so runs of one process never overlap. The
+  timer is unref'd.
+- Startup line, written at any `LOG_LEVEL`: `{"route":"cron/cleanup","message":"cleanup scheduled"}`.
+- A failed run writes one error line `{ route: 'cron/cleanup', errorName, errorMessage }`
+  (message at most 500 characters). A successful run logs nothing. A bad configuration is such a
+  failure: the server still starts.
+- It runs only when `NEXT_RUNTIME === 'nodejs'` and `NODE_ENV === 'production'` (`next start`; not
+  `next dev`). `next start` needs no variable set; it honours `STORAGE_DRIVER`, `FILE_STORE_DIR`,
+  `RETENTION_DAYS`, `LOG_LEVEL`.
+
 ## Conventions and invariants
 
 - Check order in the service: id format, token present, argument bounds, game exists, token,
@@ -219,7 +248,6 @@ curl -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
   service).
 - An AI decision uses only its view, its legal moves, `history`, `resolveBattle` and
   `deriveRng(seed, 'ai', seat, round, placements.length)`; strategies come from the saved seats.
-
 - A game exists iff `meta.json` and commit 0 exist. Creation writes marker, meta, commit 0, head.
 - Commits are create-only; a second write of a version conflicts even if the bytes are identical.
 - `head.json` is a best-effort hint: its write errors are swallowed and reads never repair it.
@@ -259,5 +287,12 @@ Prettier ignores `specs/`.
 - Methods a route does not export are answered by Next.js itself (405, OPTIONS), not as JSON with
   `no-store`.
 - A request body is read whole before its size is checked.
-- The memory store is shared by the three routes under `next start` (checked in Iteration 4); not
-  checked from `instrumentation.ts`, which Iteration 5 adds.
+- On the memory driver, retention does nothing: the three routes share one store under
+  `next start`, but `instrumentation.ts` gets its own copy of `src/storage`, so the job sees an
+  empty store (checked in Iteration 5, D-012).
+- The file store keeps deleted games' empty folders and leftover `.tmp-*` files.
+- Retention does not fence requests in flight. A read during deletion can answer 500 once (D-009);
+  a move committed after its game was listed can leave a commit file with no marker, which is never
+  deleted and reads as 404.
+- A hand-made file under `index/created/` whose name is not a valid key, falling at the end of a
+  1000-key page, fails the run.
