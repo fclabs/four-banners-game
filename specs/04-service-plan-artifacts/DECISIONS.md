@@ -75,3 +75,21 @@
 - Rejected: `createAiPlayer`/`createHumanPlayer` and a multi-seat token search, which serve cases
   this milestone excludes. The supported check reads `meta.seats`; both lists are written together.
 - Consequences: human vs human would need `HUMAN_SEAT` replaced by the authenticated seat.
+
+## D-009: State "not found" errors are not mapped by the HTTP layer (Iteration 4)
+
+- Context: the reference answers 404 to the state layer's `GameNotFoundError` and
+  `CommitNotFoundError`. FR-423 makes corrupt data a 500.
+- Decision: `toErrorResponse` knows only the service errors and its own `RequestError`. The service
+  already turns a missing game into `GameNotFound`.
+- Rejected: porting the two cases; a missing commit below the tip is corrupt data.
+- Consequences: a game deleted by retention in the middle of a `since` read or a retry would answer
+  500 once. Only games older than the retention period are exposed to that.
+
+## D-010: `fromVersion` is logged when the field itself is valid (Iteration 4)
+
+- Context: FR-433 logs the sent `version` or `since` "when valid".
+- Decision: a move's `version` is logged if it passes its own schema, even if another field fails. A
+  `since` above the latest version is invalid (FR-418), so it is logged as `null`.
+- Rejected: the reference's logging of `version` only after the whole body parsed.
+- Consequences: `submitMoveHandler` checks `version` once on its own before parsing the body.

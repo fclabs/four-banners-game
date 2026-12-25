@@ -1,6 +1,6 @@
 # Context: milestone 3 (storage, service and protocol)
 
-State after Iteration 3. Branch `fedecasta-ai/write-milestone-3-spec`. The plan's working rules name
+State after Iteration 4. Branch `fedecasta-ai/write-milestone-3-spec`. The plan's working rules name
 `fedecasta-ai/huchen`, which is out of date: stay on the current branch, never push.
 
 ## Current state
@@ -8,9 +8,10 @@ State after Iteration 3. Branch `fedecasta-ai/write-milestone-3-spec`. The plan'
 - Engine (`src/engine`) and players (`src/players`) exist from earlier milestones.
 - Configuration and the memory and file object stores exist.
 - Domain Zod schemas, stored-document schemas and `GameStateManager` exist.
-- `GameService` creates, reads and plays whole games. Nothing outside tests calls it or the
-  configuration yet.
-- `app/api` does not exist yet.
+- `GameService` creates, reads and plays whole games.
+- `app/api` serves the three game routes over it, with auth, validation, error mapping and request
+  logs.
+- No retention job, `instrumentation.ts`, restart test or API documentation yet.
 
 ## File map (added in this milestone)
 
@@ -42,6 +43,14 @@ State after Iteration 3. Branch `fedecasta-ai/write-milestone-3-spec`. The plan'
 | `tests/unit/service/fixtures.ts` | `setup`, `saveGame`, `playOut`, `commitsOf`, `expectNoLeak` (BR-401 check) |
 | `tests/unit/service/{create-and-read,moves,checks}.test.ts` | Service tests on the memory store |
 | `tests/sim/service.test.ts` | Leak and size sweep over many games |
+| `app/api/games/route.ts`, `games/[id]/route.ts`, `games/[id]/moves/route.ts` | Routes, `force-dynamic`, each binding a handler to `defaultDeps` |
+| `app/api/_lib/handlers.ts` | `createGameHandler`, `getGameHandler`, `submitMoveHandler` |
+| `app/api/_lib/{auth,body,schemas}.ts` | Id format and bearer; body reading; request and response schemas, `since` |
+| `app/api/_lib/errors.ts` | `toErrorResponse`, the only place with error statuses and messages |
+| `app/api/_lib/{log,http}.ts` | `withRequestLog`, `consoleLog`; `jsonResponse` |
+| `app/api/_lib/{service-factory,default-deps}.ts` | `getService`; `defaultDeps` |
+| `tests/unit/api/fixtures.ts` | `harness()`: handlers with captured logs; checks headers and schema of every response |
+| `tests/unit/api/{requests,logging,routes,leaks}.test.ts` | API tests; `routes` uses the real factory and env |
 
 ## Public interfaces
 
@@ -163,6 +172,45 @@ Errors (`src/service/errors.ts`), each with `name` equal to the class name:
 
 Anything else (`CorruptObjectError`, store failures) is `internal`.
 
+## HTTP API
+
+| Route | Auth | Request | Success |
+|---|---|---|---|
+| `POST /api/games` | none | `{ humanName, aiCount }` | 201 `{ gameId, seatToken, update }` |
+| `GET /api/games/{id}[?since=v]` | `Bearer <seatToken>` | none | 200 `PlayerUpdate` |
+| `POST /api/games/{id}/moves` | `Bearer <seatToken>` | `{ version, moveId, clientRequestId }` | 200 `PlayerUpdate` |
+
+Errors are `{ error: { code, message } }`, plus `update` on 409. Every response is built by
+`jsonResponse` (`Cache-Control: no-store`).
+
+```ts
+// handlers.ts
+interface HandlerDeps { getService: () => GameService; getConfig: () => Config; now: () => number; log: LogSink }
+createGameHandler(request, deps)
+getGameHandler(request, { params: Promise<{ id }> }, deps)
+submitMoveHandler(request, { params: Promise<{ id }> }, deps)
+// log.ts
+type LogSink = (level: 'info' | 'error', line: Record<string, unknown>) => void;
+consoleLog: LogSink // one JSON line: console.log, or console.error for 'error'
+// service-factory.ts
+getService(): GameService // getConfig -> createObjectStore -> GameStateManager; cached on success only
+```
+
+- Request line (level `info`, written at `LOG_LEVEL` `debug`/`info`, or when the config is invalid):
+  `route, gameId, seat, fromVersion, toVersion, aiMoves, status, durationMs, errorCode`.
+- Error line on a 500, always: `route, gameId, errorName, errorMessage, stack`.
+- Handler order: id format, bearer, body or `since`, then the service (which does the rest).
+- A bad configuration shows on the first request that reaches the service, as a 500.
+
+Manual use, with a server from `pnpm build && pnpm start`:
+
+```sh
+curl -H 'content-type: application/json' -d '{"humanName":"Ana","aiCount":2}' localhost:3000/api/games
+curl -H "authorization: Bearer $TOKEN" "localhost:3000/api/games/$ID?since=0"
+curl -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"version":0,"moveId":"<legalMoves[].id>","clientRequestId":"c1"}' localhost:3000/api/games/$ID/moves
+```
+
 ## Conventions and invariants
 
 - Check order in the service: id format, token present, argument bounds, game exists, token,
@@ -195,7 +243,7 @@ Anything else (`CorruptObjectError`, store failures) is `internal`.
 
 ```sh
 npx -y -p node@24 -c 'pnpm typecheck && pnpm lint && pnpm test && pnpm build'
-npx -y -p node@24 -c 'pnpm vitest run tests/unit/service'
+npx -y -p node@24 -c 'pnpm vitest run tests/unit/api'
 npx -y -p node@24 -c 'pnpm test:sim'   # about 100 s
 npx -y -p node@24 -c 'pnpm format'
 ```
@@ -208,3 +256,8 @@ Prettier ignores `specs/`.
   (Iteration 6 updates it). It may also say `service` is empty.
 - A `meta.json` that does not parse is `internal`, even if another engine version wrote it (D-007).
 - The file store needs a filesystem with hard links.
+- Methods a route does not export are answered by Next.js itself (405, OPTIONS), not as JSON with
+  `no-store`.
+- A request body is read whole before its size is checked.
+- The memory store is shared by the three routes under `next start` (checked in Iteration 4); not
+  checked from `instrumentation.ts`, which Iteration 5 adds.
