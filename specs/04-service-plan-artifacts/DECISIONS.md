@@ -51,3 +51,27 @@
 - Rejected: the reference's probing from each listed version and its parallel read-ahead, which
   serve Blob latency and gaps from partial deletes.
 - Consequences: a gap made by hand below the hint goes unnoticed.
+
+## D-007: The commit is parsed early but its failure is reported last (Iteration 3)
+
+- Context: FR-422 orders exists, token, supported, version. A game exists only with commit 0
+  (FR-426, VC-425), but `loadMeta` succeeds without it, and `loadLatest` parses the tip, which
+  another engine version may have written in another shape (FR-421 wants 410).
+- Decision: in the service, `loadMeta`, then `loadLatest`. `GameNotFoundError` from either is 404
+  at once; a `CorruptObjectError` from the tip is held until the token and support checks, which
+  read `meta.json` only, have passed. Argument bounds (`since` syntax too) are checked before any
+  read; `since` above the latest is a version check, after support.
+- Rejected: a new existence method on `GameStateManager` (outside this iteration, and not needed);
+  checking the token on `meta.json` alone before the tip (a half-created game would answer 401).
+- Consequences: `meta.json` must stay readable across engine versions for a game to get 410 rather
+  than 500. A supported game with a corrupt tip is 500 for its player and 401 otherwise.
+
+## D-008: The AI loop and seat 0 are the service's, without player objects (Iteration 3)
+
+- Context: the reference drives `Player` objects with a move limit and picks the seat from the token.
+- Decision: call `getStrategy(...).choose` directly for seats of kind `ai`, using the strategy in
+  the stored state; no move limit (a game has a fixed number of placements). The token is compared
+  with seat 0's hash only.
+- Rejected: `createAiPlayer`/`createHumanPlayer` and a multi-seat token search, which serve cases
+  this milestone excludes. The supported check reads `meta.seats`; both lists are written together.
+- Consequences: human vs human would need `HUMAN_SEAT` replaced by the authenticated seat.

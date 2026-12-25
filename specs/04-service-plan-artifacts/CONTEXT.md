@@ -1,15 +1,16 @@
 # Context: milestone 3 (storage, service and protocol)
 
-State after Iteration 2. Branch `fedecasta-ai/write-milestone-3-spec`. The plan's working rules name
+State after Iteration 3. Branch `fedecasta-ai/write-milestone-3-spec`. The plan's working rules name
 `fedecasta-ai/huchen`, which is out of date: stay on the current branch, never push.
 
 ## Current state
 
 - Engine (`src/engine`) and players (`src/players`) exist from earlier milestones.
 - Configuration and the memory and file object stores exist.
-- Domain Zod schemas, stored-document schemas and `GameStateManager` exist. Nothing outside tests
-  calls the manager or the configuration yet.
-- `src/service` and `app/api` are still empty or absent.
+- Domain Zod schemas, stored-document schemas and `GameStateManager` exist.
+- `GameService` creates, reads and plays whole games. Nothing outside tests calls it or the
+  configuration yet.
+- `app/api` does not exist yet.
 
 ## File map (added in this milestone)
 
@@ -33,6 +34,14 @@ State after Iteration 2. Branch `fedecasta-ai/write-milestone-3-spec`. The plan'
 | `src/state/game-state-manager.ts` | `GameStateManager` |
 | `tests/unit/state/fixtures.ts` | `meta()`, `initialBody()`, `nextBody()` from real engine games |
 | `tests/unit/state/{keys,schemas,game-state-manager}.test.ts` | State tests, manager on both drivers |
+| `src/service/game-service.ts` | `GameService` |
+| `src/service/ai-loop.ts` | `playTurn`, `runAiLoop`: moves, AI decisions, history |
+| `src/service/ai-names.ts` | `AI_NAMES`, `pickAiNames(seed, count, taken)` |
+| `src/service/player-view.ts` | `HUMAN_SEAT`, `playerViewFor(state)` |
+| `src/service/errors.ts` | The service errors |
+| `tests/unit/service/fixtures.ts` | `setup`, `saveGame`, `playOut`, `commitsOf`, `expectNoLeak` (BR-401 check) |
+| `tests/unit/service/{create-and-read,moves,checks}.test.ts` | Service tests on the memory store |
+| `tests/sim/service.test.ts` | Leak and size sweep over many games |
 
 ## Public interfaces
 
@@ -126,7 +135,42 @@ latest + 1; the caller loads first.
 `assertValidGameId`, `gameKeyPrefix`, `metaKey`, `commitsPrefix`, `commitKey`, `parseCommitKey`,
 `headKey`, `indexCreatedKey(date, gameId)`.
 
+`src/service/game-service.ts`
+
+```ts
+new GameService({ state: GameStateManager, now?: () => Date, randomBytes?: (n) => Uint8Array })
+createGame({ humanName, aiCount }): Promise<{ gameId, seatToken, update: PlayerUpdate }>
+getUpdate(gameId, seatToken, since?: number): Promise<PlayerUpdate>
+submitMove(gameId, seatToken, { version, moveId, clientRequestId }): Promise<PlayerUpdate>
+```
+
+The service does the id-format, field-bound, existence, token, support, `since`, version and move
+checks, and trims `humanName`. A caller still owns: header syntax, body reading, types and unknown
+keys, `since` string syntax. To keep FR-422 it must check the id format and then the header before
+reading the body.
+
+Errors (`src/service/errors.ts`), each with `name` equal to the class name:
+
+| Class | Fields | HTTP code |
+|---|---|---|
+| `InvalidRequest` | `reason`: `humanName`, `aiCount`, `since`, `version`, `moveId`, `clientRequestId` | `invalid_request` |
+| `Unauthorized` | none | `unauthorized` |
+| `NotYourTurn` | none | `not_your_turn` |
+| `GameNotFound` | `gameId` (at most 64 chars) | `game_not_found` |
+| `VersionConflict` | `update: PlayerUpdate` | `version_conflict` |
+| `GameUnsupported` | `gameId` | `game_unsupported` |
+| `IllegalMove` | none | `illegal_move` |
+
+Anything else (`CorruptObjectError`, store failures) is `internal`.
+
 ## Conventions and invariants
+
+- Check order in the service: id format, token present, argument bounds, game exists, token,
+  supported, version (`since` above the latest, or stale move), move (D-007).
+- The human is seat 0. A saved version always has seat 0 to act or the game over (games made by the
+  service).
+- An AI decision uses only its view, its legal moves, `history`, `resolveBattle` and
+  `deriveRng(seed, 'ai', seat, round, placements.length)`; strategies come from the saved seats.
 
 - A game exists iff `meta.json` and commit 0 exist. Creation writes marker, meta, commit 0, head.
 - Commits are create-only; a second write of a version conflicts even if the bytes are identical.
@@ -151,7 +195,8 @@ latest + 1; the caller loads first.
 
 ```sh
 npx -y -p node@24 -c 'pnpm typecheck && pnpm lint && pnpm test && pnpm build'
-npx -y -p node@24 -c 'pnpm vitest run tests/unit/storage tests/unit/config.test.ts'
+npx -y -p node@24 -c 'pnpm vitest run tests/unit/service'
+npx -y -p node@24 -c 'pnpm test:sim'   # about 100 s
 npx -y -p node@24 -c 'pnpm format'
 ```
 
@@ -160,5 +205,6 @@ Prettier ignores `specs/`.
 ## Known gaps
 
 - `docs/development.md` still says `zod` is not installed and that `state` and `storage` are empty
-  (Iteration 6 updates it).
+  (Iteration 6 updates it). It may also say `service` is empty.
+- A `meta.json` that does not parse is `internal`, even if another engine version wrote it (D-007).
 - The file store needs a filesystem with hard links.
