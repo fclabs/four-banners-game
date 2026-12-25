@@ -27,7 +27,9 @@ npx -y -p node@24 -c 'pnpm install --frozen-lockfile'
 | `pnpm lint`      | ESLint with zero warnings allowed, then the Prettier check          |
 | `pnpm format`    | Rewrite files with Prettier                                         |
 | `pnpm test`      | Unit tests: `tests/unit/**/*.test.ts`                               |
-| `pnpm test:sim`  | Simulation tests: `tests/sim/**/*.test.ts` (about a minute)       |
+| `pnpm test:sim`  | Simulation tests: `tests/sim/**/*.test.ts` (under two minutes)      |
+| `pnpm simulate`  | Play games between strategies ([players](players.md))               |
+| `pnpm eval`      | Compare two strategies ([players](players.md))                      |
 | `pnpm build`     | Production build                                                    |
 | `pnpm start`     | Serve the production build (run `pnpm build` first)                 |
 
@@ -50,12 +52,13 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm test:sim
 | `src/storage/`        | Object store drivers                                            |
 | `scripts/`            | Simulator and strategy evaluation                               |
 | `tests/unit/`         | Unit tests                                                      |
-| `tests/sim/`          | Simulation tests: thousands of games                            |
+| `tests/sim/`          | Simulation tests: whole games, and the default AI's strength    |
 | `tests/support/`      | Helpers shared by tests                                         |
 | `tools/eslint-rules/` | Local ESLint rules                                              |
 
-`src/domain/` and `src/engine/` hold the [game engine](engine.md). The other `src/` folders and
-`scripts/` are still empty; the table says what belongs in each.
+`src/domain/` and `src/engine/` hold the [game engine](engine.md); `src/players/` and `scripts/`
+hold the [AI opponents and their tools](players.md). `src/service/`, `src/state/` and
+`src/storage/` are still empty; the table says what belongs in each.
 
 The `@/` import alias points to the repository root, for example `@/src/domain/…`. It is defined
 in `tsconfig.json` and in both Vitest configs (`vitest.config.ts`, `vitest.sim.config.ts`); keep

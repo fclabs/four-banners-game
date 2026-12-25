@@ -5,13 +5,14 @@ hand into piles; the piles are then revealed and fought out, with the four 2s se
 and the player with the most points after the final round wins. This repository builds it as a web
 game: one human against 1 to 5 AI opponents, in the browser.
 
-The game is not playable yet. The project currently holds the toolchain, the game engine and an empty
-app that shows only the name.
+The game is not playable yet. The project currently holds the toolchain, the game engine, the AI
+opponents with tools to compare them, and an empty app that shows only the name.
 
 ## Documentation
 
 - [Rules of the game](docs/four-banners-rules.md)
 - [Game engine](docs/engine.md): public API, events, views and determinism
+- [Players and AI strategies](docs/players.md): interface, default opponent and how to measure one
 - [Implementation plan](docs/implementation-plan.md): roadmap and architecture
 - [UI design](docs/ui-design.md)
 - [Development guide](docs/development.md): setup, folder layout, layer and purity rules, and CI
@@ -39,3 +40,5 @@ Then open <http://localhost:3000>.
 | `pnpm format`    | Rewrite files with Prettier                           |
 | `pnpm test`      | Run the unit tests                                    |
 | `pnpm test:sim`  | Run the simulation tests                              |
+| `pnpm simulate`  | Play games between AI strategies                      |
+| `pnpm eval`      | Measure whether one strategy beats another            |
