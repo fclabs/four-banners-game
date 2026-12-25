@@ -13,12 +13,16 @@ import {
 const encoder = new TextEncoder();
 
 /**
- * In-process object store: a `Map` owned by the instance. Bodies are copied on the way
+ * In-process object store over a `Map`, its own unless one is given. Bodies are copied on the way
  * in and out, so callers can never mutate a stored object. Every method is `async`, so
  * validation errors arrive as rejections.
  */
 export class MemoryObjectStore implements ObjectStore {
-  readonly #objects = new Map<string, Uint8Array>();
+  readonly #objects: Map<string, Uint8Array>;
+
+  constructor(objects = new Map<string, Uint8Array>()) {
+    this.#objects = objects;
+  }
 
   async get(key: string): Promise<StoredObject | null> {
     assertValidKey(key);

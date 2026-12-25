@@ -113,3 +113,22 @@
 - Rejected: keeping the store on `globalThis` without it being in scope.
 - Consequences: a memory-driver server never deletes games while it runs (they are lost on restart).
   The file driver, the default, is not affected.
+
+## D-013: The memory objects are shared on `globalThis` (Iteration 5, supersedes D-012)
+
+- Context: D-012 left retention ineffective on the memory driver; the user decided it must be fixed.
+- Decision: `createObjectStore` keeps the memory driver's `Map` on `globalThis` under a
+  `Symbol.for` key. Each copy of `src/storage` still has its own `MemoryObjectStore` over it.
+- Rejected: keeping the store instance on `globalThis`. The startup run creates it first, so the
+  routes would get the hook copy's `ObjectExistsError`, which their `instanceof` checks miss: a
+  version conflict would become a 500.
+- Consequences: routes and retention see the same games under `next start`. D-002's "shared per
+  module instance" no longer holds for the data.
+
+## D-014: `no-store` covers the three operations only (Iteration 5)
+
+- Context: Next.js itself answers methods a route does not export (405) and `OPTIONS`, without JSON
+  or `Cache-Control: no-store`.
+- Decision (the user's): FR-424 covers only the three operations. No code change.
+- Rejected: exporting handlers for the other methods.
+- Consequences: it is a known limit, to be stated in the documentation.

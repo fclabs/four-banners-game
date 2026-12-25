@@ -11,7 +11,7 @@ State after Iteration 5. Branch `fedecasta-ai/write-milestone-3-spec`. The plan'
 - `GameService` creates, reads and plays whole games.
 - `app/api` serves the three game routes over it, with auth, validation, error mapping and request
   logs.
-- A production server deletes expired games at startup and daily (file driver; see Known gaps).
+- A production server deletes expired games at startup and daily.
 - No restart test or API documentation yet.
 
 ## File map (added in this milestone)
@@ -97,8 +97,9 @@ class CorruptObjectError { key; reason: 'invalid-json' | 'schema'; issuePath? }
 Also exported: `MAX_KEY_LENGTH` (512), `MAX_LIST_LIMIT` (1000), `assertValidKey`,
 `assertValidPrefix`, and the driver helpers `resolveListLimit`, `checkListArgs`, `pageKeys`.
 
-`src/storage/index.ts`: `createObjectStore(config: Config): ObjectStore`. `memory` returns one shared
-instance per module instance; `file` returns a new `FileObjectStore(config.fileStoreDir)`.
+`src/storage/index.ts`: `createObjectStore(config: Config): ObjectStore`. `memory` returns one
+instance per module copy, all over one `Map` kept on `globalThis` (D-013); `file` returns a new
+`FileObjectStore(config.fileStoreDir)`. `new MemoryObjectStore(objects?)` takes that map.
 
 `src/domain/schemas.ts`: `CardSchema`, `SuitSchema`, `SeatInfoSchema`, `LegalMoveSchema`,
 `RankingEntrySchema`, `GameStateSchema`, `GameEventSchema`, `RevealedPileSchema`. There is no
@@ -252,6 +253,8 @@ startCleanupScheduler(): void // once per process; runs now, then at each 03:00 
 - Commits are create-only; a second write of a version conflicts even if the bytes are identical.
 - `head.json` is a best-effort hint: its write errors are swallowed and reads never repair it.
 - Stored bytes are `JSON.stringify` of the Zod-parsed document, so key order is the schema's.
+- Next.js loads `src/` separately for the routes and `instrumentation.ts`: state that both must see
+  goes on `globalThis`, and an instance whose errors are tested with `instanceof` is not shared.
 - Layer rule: `state` imports only `storage`, `domain` and packages.
 
 - Key: 1–512 chars, `/`-joined segments each matching `^[A-Za-z0-9_-][A-Za-z0-9._-]*$`. So no
@@ -284,12 +287,9 @@ Prettier ignores `specs/`.
   (Iteration 6 updates it). It may also say `service` is empty.
 - A `meta.json` that does not parse is `internal`, even if another engine version wrote it (D-007).
 - The file store needs a filesystem with hard links.
-- Methods a route does not export are answered by Next.js itself (405, OPTIONS), not as JSON with
-  `no-store`.
+- `Cache-Control: no-store` and JSON errors cover the three operations only (D-014): unsupported
+  methods (405) and `OPTIONS` are answered by Next.js without them. The API docs should say so.
 - A request body is read whole before its size is checked.
-- On the memory driver, retention does nothing: the three routes share one store under
-  `next start`, but `instrumentation.ts` gets its own copy of `src/storage`, so the job sees an
-  empty store (checked in Iteration 5, D-012).
 - The file store keeps deleted games' empty folders and leftover `.tmp-*` files.
 - Retention does not fence requests in flight. A read during deletion can answer 500 once (D-009);
   a move committed after its game was listed can leave a commit file with no marker, which is never

@@ -56,3 +56,16 @@ seeded with games dated 2020-01-01:
   to the child, override or unset it.
 - The job runs at every start, so a restart test must use games within `RETENTION_DAYS`.
 - Docs should state that retention has no effect on the memory driver unless D-012 is fixed.
+
+## Follow-up: memory-driver sharing
+
+Commit: the commit that adds this section. It supersedes the first gotcha and the last "next
+iteration" point above: retention now works on the memory driver (D-013). D-014 records that
+FR-424 covers only the three operations.
+
+- Changed: `src/storage/{index,memory-store}.ts`, `tests/unit/storage/factory.test.ts`, artifacts.
+- `pnpm typecheck && pnpm lint && pnpm test && pnpm build`: PASS (32 files, 603 tests).
+- Real check, `pnpm build && pnpm start` with `STORAGE_DRIVER=memory` and a temporary probe in the
+  scheduler (removed): the hook's copy saw the 5 keys of a game created over HTTP; its cleanup, run
+  with a clock 400 days ahead, left 0; the game then answered 404. Ten racing moves gave one 200 and
+  nine 409.
