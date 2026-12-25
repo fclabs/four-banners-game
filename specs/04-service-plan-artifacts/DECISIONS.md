@@ -132,3 +132,15 @@
 - Decision (the user's): FR-424 covers only the three operations. No code change.
 - Rejected: exporting handlers for the other methods.
 - Consequences: it is a known limit, to be stated in the documentation.
+
+## D-015: What the restart test measures and how it runs the server (Iteration 6)
+
+- Context: NFR-401 bounds "all move requests" of the restart test; the test runner sets
+  `NODE_ENV=test`, and `next start` may spawn a child.
+- Decision: one `aiCount: 5` game, all 33 of its move requests, timed from send to whole response;
+  p95 is the nearest rank (the 32nd of 33). The server is `node <next bin> start` in its own process
+  group, with `NODE_ENV=production` and every storage, retention and log variable set explicitly.
+- Rejected: several games for more samples (not asked for); spawning through `pnpm start`, which
+  adds a process that hides the server's exit.
+- Consequences: with 33 samples only one slow request can exceed the p95 limit. The test needs POSIX
+  process groups.

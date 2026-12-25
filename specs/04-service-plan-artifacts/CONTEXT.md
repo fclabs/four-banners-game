@@ -1,20 +1,19 @@
-# Context: milestone 3 (storage, service and protocol)
+# Context: Four Banners after storage, service and protocol
 
-State after Iteration 5. Branch `fedecasta-ai/write-milestone-3-spec`. The plan's working rules name
-`fedecasta-ai/huchen`, which is out of date: stay on the current branch, never push.
+Complete. Branch `fedecasta-ai/write-milestone-3-spec` (not pushed by the implementation).
 
 ## Current state
 
-- Engine (`src/engine`) and players (`src/players`) exist from earlier milestones.
-- Configuration and the memory and file object stores exist.
-- Domain Zod schemas, stored-document schemas and `GameStateManager` exist.
-- `GameService` creates, reads and plays whole games.
-- `app/api` serves the three game routes over it, with auth, validation, error mapping and request
-  logs.
-- A production server deletes expired games at startup and daily.
-- No restart test or API documentation yet.
+- Engine (`src/engine`) and players (`src/players`): a whole game in memory, `heuristic-v1` default.
+- The server stores games (file driver by default, or memory), serves three HTTP routes, and in
+  production deletes old games at startup and daily.
+- A restart test kills and restarts the built server during a game; CI runs it.
+- No UI beyond a page with the name, no Dockerfile or image publishing.
+- User documentation: `README.md`, `docs/api.md` (API, storage, retention), `docs/development.md`
+  (layout, running, environment, logs, rules for changing saved data, limits), `docs/engine.md`,
+  `docs/players.md`.
 
-## File map (added in this milestone)
+## File map (storage, service and protocol)
 
 | Path | Contents |
 |---|---|
@@ -28,8 +27,8 @@ State after Iteration 5. Branch `fedecasta-ai/write-milestone-3-spec`. The plan'
 | `tests/unit/storage/{memory,file}-store.test.ts` | Contract per driver plus driver specifics |
 | `tests/unit/storage/{keys,json,factory}.test.ts` | Key rules, JSON helpers, factory |
 | `src/domain/schemas.ts` | Strict Zod schemas of domain data, compile-checked against the types |
-| `src/domain/types.ts` | Domain types, now with `PlayerUpdate` |
-| `src/domain/rules.ts` | Rule tables, now with `ENGINE_VERSION` (1) |
+| `src/domain/types.ts` | Domain types, including `PlayerUpdate` |
+| `src/domain/rules.ts` | Rule tables and `ENGINE_VERSION` (1) |
 | `src/state/keys.ts` | Key builders, id pattern |
 | `src/state/schemas.ts` | `GameMetaSchema`, `CommitSchema`, `HeadSchema` and their types |
 | `src/state/errors.ts` | Typed state errors |
@@ -44,6 +43,9 @@ State after Iteration 5. Branch `fedecasta-ai/write-milestone-3-spec`. The plan'
 | `tests/unit/service/fixtures.ts` | `setup`, `saveGame`, `playOut`, `commitsOf`, `expectNoLeak` (BR-401 check) |
 | `tests/unit/service/{create-and-read,moves,checks}.test.ts` | Service tests on the memory store |
 | `tests/sim/service.test.ts` | Leak and size sweep over many games |
+| `tests/restart/restart.test.ts`, `vitest.restart.config.ts` | `pnpm test:restart` against the built server |
+| `.github/workflows/ci.yml` | Jobs `check` (ends with build, restart test) and `sim`; `CI gate` needs both |
+| `docs/api.md` | HTTP API, storage and retention, for readers outside the project |
 | `app/api/games/route.ts`, `games/[id]/route.ts`, `games/[id]/moves/route.ts` | Routes, `force-dynamic`, each binding a handler to `defaultDeps` |
 | `app/api/_lib/handlers.ts` | `createGameHandler`, `getGameHandler`, `submitMoveHandler` |
 | `app/api/_lib/{auth,body,schemas}.ts` | Id format and bearer; body reading; request and response schemas, `since` |
@@ -102,8 +104,8 @@ instance per module copy, all over one `Map` kept on `globalThis` (D-013); `file
 `FileObjectStore(config.fileStoreDir)`. `new MemoryObjectStore(objects?)` takes that map.
 
 `src/domain/schemas.ts`: `CardSchema`, `SuitSchema`, `SeatInfoSchema`, `LegalMoveSchema`,
-`RankingEntrySchema`, `GameStateSchema`, `GameEventSchema`, `RevealedPileSchema`. There is no
-`PlayerUpdate` or `TableView` schema yet.
+`RankingEntrySchema`, `GameStateSchema`, `GameEventSchema`, `RevealedPileSchema`. The
+response schemas for `PlayerUpdate` are in `app/api/_lib/schemas.ts`.
 
 ```ts
 interface PlayerUpdate { // src/domain/types.ts
@@ -208,14 +210,7 @@ getService(): GameService // getConfig -> createObjectStore -> GameStateManager;
 - Handler order: id format, bearer, body or `since`, then the service (which does the rest).
 - A bad configuration shows on the first request that reaches the service, as a 500.
 
-Manual use, with a server from `pnpm build && pnpm start`:
-
-```sh
-curl -H 'content-type: application/json' -d '{"humanName":"Ana","aiCount":2}' localhost:3000/api/games
-curl -H "authorization: Bearer $TOKEN" "localhost:3000/api/games/$ID?since=0"
-curl -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-  -d '{"version":0,"moveId":"<legalMoves[].id>","clientRequestId":"c1"}' localhost:3000/api/games/$ID/moves
-```
+`curl` walkthrough: `docs/api.md`.
 
 ## Retention
 
@@ -273,22 +268,21 @@ startCleanupScheduler(): void // once per process; runs now, then at each 03:00 
 ## Commands
 
 ```sh
-npx -y -p node@24 -c 'pnpm typecheck && pnpm lint && pnpm test && pnpm build'
+npx -y -p node@24 -c 'pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm test:restart && pnpm test:sim'
 npx -y -p node@24 -c 'pnpm vitest run tests/unit/api'
-npx -y -p node@24 -c 'pnpm test:sim'   # about 100 s
 npx -y -p node@24 -c 'pnpm format'
 ```
 
-Prettier ignores `specs/`.
+`test:restart` needs a fresh `pnpm build` (about 2 s; POSIX process groups). `test:sim` takes about
+100 s. `pnpm test` covers `tests/unit` only. Prettier ignores `specs/` and `docs/`. Restart test
+output is visible with `--reporter=default` (a minimal reporter may hide the latency line).
 
 ## Known gaps
 
-- `docs/development.md` still says `zod` is not installed and that `state` and `storage` are empty
-  (Iteration 6 updates it). It may also say `service` is empty.
 - A `meta.json` that does not parse is `internal`, even if another engine version wrote it (D-007).
 - The file store needs a filesystem with hard links.
 - `Cache-Control: no-store` and JSON errors cover the three operations only (D-014): unsupported
-  methods (405) and `OPTIONS` are answered by Next.js without them. The API docs should say so.
+  methods (405) and `OPTIONS` are answered by Next.js without them.
 - A request body is read whole before its size is checked.
 - The file store keeps deleted games' empty folders and leftover `.tmp-*` files.
 - Retention does not fence requests in flight. A read during deletion can answer 500 once (D-009);
@@ -296,3 +290,5 @@ Prettier ignores `specs/`.
   deleted and reads as 404.
 - A hand-made file under `index/created/` whose name is not a valid key, falling at the end of a
   1000-key page, fails the run.
+- The restart test's latency limits (p95 500 ms, maximum 2,000 ms) have run only on an Apple
+  silicon laptop (p95 about 35 ms); the CI step has not yet run on a hosted runner.

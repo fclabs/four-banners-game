@@ -20,69 +20,111 @@ npx -y -p node@24 -c 'pnpm install --frozen-lockfile'
 
 ## Everyday commands
 
-| Command          | What it does                                                        |
-| ---------------- | ------------------------------------------------------------------- |
-| `pnpm dev`       | Development server on <http://localhost:3000>                       |
-| `pnpm typecheck` | `next typegen`, then `tsc --noEmit` in strict mode                  |
-| `pnpm lint`      | ESLint with zero warnings allowed, then the Prettier check          |
-| `pnpm format`    | Rewrite files with Prettier                                         |
-| `pnpm test`      | Unit tests: `tests/unit/**/*.test.ts`                               |
-| `pnpm test:sim`  | Simulation tests: `tests/sim/**/*.test.ts` (under two minutes)      |
-| `pnpm simulate`  | Play games between strategies ([players](players.md))               |
-| `pnpm eval`      | Compare two strategies ([players](players.md))                      |
-| `pnpm build`     | Production build                                                    |
-| `pnpm start`     | Serve the production build (run `pnpm build` first)                 |
+| Command             | What it does                                                    |
+| ------------------- | --------------------------------------------------------------- |
+| `pnpm dev`          | Development server on <http://localhost:3000>                   |
+| `pnpm typecheck`    | `next typegen`, then `tsc --noEmit` in strict mode              |
+| `pnpm lint`         | ESLint with zero warnings allowed, then the Prettier check      |
+| `pnpm format`       | Rewrite files with Prettier                                     |
+| `pnpm test`         | Unit tests: `tests/unit/**/*.test.ts`                           |
+| `pnpm test:sim`     | Simulation tests: `tests/sim/**/*.test.ts` (under two minutes)  |
+| `pnpm test:restart` | Restart test: `tests/restart/**/*.test.ts` (after `pnpm build`) |
+| `pnpm simulate`     | Play games between strategies ([players](players.md))           |
+| `pnpm eval`         | Compare two strategies ([players](players.md))                  |
+| `pnpm build`        | Production build                                                |
+| `pnpm start`        | Serve the production build (run `pnpm build` first)             |
 
 Before opening a pull request, run what CI runs:
 
 ```sh
-pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm test:sim
+pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm test:restart && pnpm test:sim
 ```
+
+The restart test starts the built server on a temporary data directory, plays part of a game with
+five opponents over HTTP, kills the server with `SIGKILL` in the middle of a round, starts it again,
+checks that the game reads the same and finishes it. It also fails if the 95th percentile of the
+move requests is over 500 ms or any takes over 2 seconds. It needs a system with process groups
+(Linux or macOS).
+
+## Running the server
+
+```sh
+pnpm build
+pnpm start
+```
+
+The [HTTP API](api.md) is then on <http://localhost:3000/api/games>. `pnpm start -p <port>` picks
+another port. The server listens on all network interfaces unless you add `-H 127.0.0.1`.
+`pnpm dev` serves the API too, but never deletes old games.
+
+No variable has to be set. An empty value counts as unset.
+
+| Variable         | Values                           | Default  | Meaning                                                     |
+| ---------------- | -------------------------------- | -------- | ----------------------------------------------------------- |
+| `STORAGE_DRIVER` | `file`, `memory`                 | `file`   | Where games are kept; `memory` is lost on restart           |
+| `FILE_STORE_DIR` | a directory                      | `.data/` | The `file` driver's data, relative to the working directory |
+| `LOG_LEVEL`      | `debug`, `info`, `warn`, `error` | `info`   | `warn` and `error` turn off the request lines               |
+| `RETENTION_DAYS` | 1 to 3650                        | `365`    | Age at which [games are deleted](api.md#retention)          |
+
+An invalid value does not stop the server from starting. API requests that get as far as a game
+answer 500, the cleanup fails, and the log names the variable without showing its value.
+
+### Logs
+
+The server writes one JSON line per API request to standard output, with `route`, `gameId`, `seat`,
+`fromVersion` (the `version` or `since` sent), `toVersion`, `aiMoves`, `status`, `durationMs` and
+`errorCode`; a field that does not apply is `null`. A 500 adds an error line on standard error with
+`errorName`, `errorMessage` and `stack`. Error lines and the line saying that the cleanup is
+scheduled are written at every `LOG_LEVEL`. Lines never hold a token, a header, a body, a hand or a
+seed. Successful cleanup runs log nothing.
 
 ## Folder layout
 
-| Path                  | Contents                                                        |
-| --------------------- | --------------------------------------------------------------- |
-| `app/`                | Next.js App Router pages; HTTP handlers will go in `app/api/`   |
-| `src/domain/`         | Cards, rules tables and types                                   |
-| `src/engine/`         | Game setup, positioning, battle, views and seeded randomness    |
-| `src/players/`        | Player interface and AI strategies                              |
-| `src/service/`        | Game service, AI loop, player view and replay                   |
-| `src/state/`          | Commits of game state                                           |
-| `src/storage/`        | Object store drivers                                            |
-| `scripts/`            | Simulator and strategy evaluation                               |
-| `tests/unit/`         | Unit tests                                                      |
-| `tests/sim/`          | Simulation tests: whole games, and the default AI's strength    |
-| `tests/support/`      | Helpers shared by tests                                         |
-| `tools/eslint-rules/` | Local ESLint rules                                              |
+| Path                  | Contents                                                       |
+| --------------------- | -------------------------------------------------------------- |
+| `app/`                | Next.js App Router pages                                       |
+| `app/api/`            | [HTTP API](api.md): routes; checks, errors and logs in `_lib/` |
+| `instrumentation.ts`  | Server startup: schedules the deletion of old games            |
+| `src/config.ts`       | Environment variables                                          |
+| `src/domain/`         | Cards, rules tables, types and Zod schemas                     |
+| `src/engine/`         | Game setup, positioning, battle, views and seeded randomness   |
+| `src/players/`        | Player interface and AI strategies                             |
+| `src/service/`        | Game service, AI loop, AI names and player view                |
+| `src/state/`          | Storage layout and versioned commits of games                  |
+| `src/storage/`        | Object store contract, `file` and `memory` drivers             |
+| `scripts/`            | Simulator and strategy evaluation                              |
+| `tests/unit/`         | Unit tests                                                     |
+| `tests/sim/`          | Simulation tests: whole games, and the default AI's strength   |
+| `tests/restart/`      | The built server survives being killed                         |
+| `tests/support/`      | Helpers shared by tests                                        |
+| `tools/eslint-rules/` | Local ESLint rules                                             |
 
 `src/domain/` and `src/engine/` hold the [game engine](engine.md); `src/players/` and `scripts/`
-hold the [AI opponents and their tools](players.md). `src/service/`, `src/state/` and
-`src/storage/` are still empty; the table says what belongs in each.
+hold the [AI opponents and their tools](players.md). A request goes from `app/api/` to
+`src/service/`, which uses the engine and players and saves through `src/state/` to `src/storage/`.
 
 The `@/` import alias points to the repository root, for example `@/src/domain/…`. It is defined
-in `tsconfig.json` and in both Vitest configs (`vitest.config.ts`, `vitest.sim.config.ts`); keep
-them in step.
+in `tsconfig.json` and in the three Vitest configs (`vitest.config.ts`, `vitest.sim.config.ts`,
+`vitest.restart.config.ts`); keep them in step.
 
 ## Layer rules
 
 Dependencies point inward. `pnpm lint` enforces this with the local rule
 `layer-boundaries/imports`.
 
-| Code                        | May import from the repository                           | Packages and filesystem           |
-| --------------------------- | -------------------------------------------------------- | --------------------------------- |
-| `src/domain`                | itself                                                   | only `zod`, `@noble/hashes`       |
-| `src/engine`, `src/players` | itself, `domain`                                         | only `zod`, `@noble/hashes`       |
-| `src/state`                 | itself, `storage`, `domain`; anything outside the layers | any package except `fs`           |
+| Code                        | May import from the repository                                              | Packages and filesystem     |
+| --------------------------- | --------------------------------------------------------------------------- | --------------------------- |
+| `src/domain`                | itself                                                                      | only `zod`, `@noble/hashes` |
+| `src/engine`, `src/players` | itself, `domain`                                                            | only `zod`, `@noble/hashes` |
+| `src/state`                 | itself, `storage`, `domain`; anything outside the layers                    | any package except `fs`     |
 | `src/storage`               | itself, `domain`, `engine`, `players`, `state`; anything outside the layers | any package, including `fs` |
-| `src/service`               | every layer; anything outside the layers                 | any package except `fs`           |
-| other files in `src/`       | every layer except `service`; anything outside the layers | any package except `fs`          |
-| `app/`, except `app/api/`   | from `src/`, types from `src/domain` only; anything outside `src/` | any package except `fs` |
-| `app/api/`                  | not checked                                              | not checked                       |
+| `src/service`               | every layer; anything outside the layers                                    | any package except `fs`     |
+| other files in `src/`       | every layer except `service`; anything outside the layers                   | any package except `fs`     |
+| `app/`, except `app/api/`   | from `src/`, types from `src/domain` only; anything outside `src/`          | any package except `fs`     |
+| `app/api/`                  | not checked                                                                 | not checked                 |
 
 "`fs`" means `fs` and `node:fs`, including subpaths such as `node:fs/promises`. Package subpaths
-such as `@noble/hashes/sha2.js` count as the package. `zod` is not installed yet; add it as an
-exact-version dependency when code first needs it.
+such as `@noble/hashes/sha2.js` count as the package.
 
 Why:
 
@@ -115,6 +157,26 @@ always give the same game. Take randomness from `deriveRng`. `pnpm lint` reports
 ESLint's `no-restricted-globals` and `no-restricted-properties`, configured in `eslint.config.mjs`
 and tested by `tests/unit/purity-rules.test.ts`.
 
+## Changing storage and game code
+
+Saved games outlive the code that wrote them.
+
+- **Raise `ENGINE_VERSION`** (`src/domain/rules.ts`) by hand when a change alters what a saved game
+  means. Games of another version then answer 410 and are not converted.
+- **Keep `meta.json` readable across versions.** An old game gets 410 only if its `meta.json` still
+  parses; otherwise it gets 500.
+- **Keep released strategies registered.** A game names its opponents' strategy; if that name is
+  gone, the game answers 410.
+- **Stored JSON follows the schema's key order.** Reordering fields in the Zod schemas changes the
+  stored bytes; a test pins the order.
+- **Next.js loads `src/` twice**, once for the routes and once for `instrumentation.ts`. Anything
+  both must see has to live on `globalThis`, as the `memory` driver's objects do. Do not share
+  class instances that way: an error thrown by one copy fails the other's `instanceof` checks.
+- **A new storage driver** must pass the contract suite in
+  `tests/unit/storage/object-store.contract.ts`. A create-only put is the only concurrency
+  primitive, and every conflict counts as another writer, so a driver that retries writes itself
+  must not report its own earlier attempt as a conflict.
+
 ## Dependencies and configuration
 
 - Every direct dependency is pinned to an exact version (a unit test checks this), and
@@ -127,11 +189,11 @@ and tested by `tests/unit/purity-rules.test.ts`.
 
 `.github/workflows/ci.yml` runs on every pull request, with read-only access to the repository:
 
-| Job                                     | Steps                                             |
-| --------------------------------------- | ------------------------------------------------- |
-| `Install, typecheck, lint, test, build` | frozen install, `typecheck`, `lint`, `test`, `build` |
-| `Simulation tests`                      | frozen install, `test:sim`                        |
-| `CI gate`                               | fails unless both jobs above succeeded            |
+| Job                                     | Steps                                                                |
+| --------------------------------------- | -------------------------------------------------------------------- |
+| `Install, typecheck, lint, test, build` | frozen install, `typecheck`, `lint`, `test`, `build`, `test:restart` |
+| `Simulation tests`                      | frozen install, `test:sim`                                           |
+| `CI gate`                               | fails unless both jobs above succeeded                               |
 
 `CI gate` is the one check to require in branch protection. When you add a job, add it to the
 gate's `needs` list, or its failure will not block anything.
@@ -142,6 +204,18 @@ gate's `needs` list, or its failure will not block anything.
   and `require()` are not checked, so do not use them to cross a layer.
 - The layer rule does not check `app/api/`, `scripts/` or `tests/`.
 - The purity rules do not report access through `globalThis.`, such as `globalThis.Date`.
-- The CI workflow has not yet run on GitHub's hosted runners. Its `pnpm` commands have been run
-  locally; watch the first pull request.
-- There is no UI test setup, Dockerfile or image publishing yet.
+- The restart test's time limits have only been measured on a development laptop.
+- There is no UI, UI test setup, Dockerfile or image publishing yet.
+
+Of the server:
+
+- One server process per data directory. Version conflicts should hold with more, but that is not
+  tested.
+- No TLS: put it in front of the server, or seat tokens travel in clear text.
+- No rate limiting. A request body is also read whole before its size is checked, so limit request
+  sizes in the proxy if the server is exposed.
+- A lost seat token cannot be recovered.
+- The `file` driver needs a filesystem with hard links. After deleting games it leaves empty
+  folders, and a crash can leave `.tmp-*` files.
+- The human is always seat 0; games between humans are not supported.
+- See also the [API limits](api.md#limits) and [retention](api.md#retention).

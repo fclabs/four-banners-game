@@ -15,6 +15,7 @@
     "lint": "eslint . --max-warnings 0 && prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run",
+    "test:restart": "vitest run --config vitest.restart.config.ts",
     "test:sim": "vitest run --config vitest.sim.config.ts",
     "simulate": "tsx scripts/simulate.ts",
     "eval": "tsx scripts/eval.ts"

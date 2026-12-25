@@ -46,6 +46,10 @@ jobs:
       - name: Build
         run: pnpm build
 
+      # Kills and restarts the server built above (`tests/restart`).
+      - name: Restart test
+        run: pnpm test:restart
+
   # Simulation tests (`tests/sim`) run in their own job, in parallel with `check`, so that long
   # runs do not eat into its timeout. Passes while there are none.
   sim:
