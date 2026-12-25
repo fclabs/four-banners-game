@@ -1,5 +1,8 @@
 // Rule tables: the round plan and the piles for each hand size.
 
+/** Raised by hand when a change alters what a saved game means. */
+export const ENGINE_VERSION = 1;
+
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 6;
 

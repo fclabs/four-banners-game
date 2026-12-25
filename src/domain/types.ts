@@ -128,6 +128,15 @@ export type GameEvent =
   | { type: 'round-completed'; round: number; points: number[]; totals: number[] }
   | { type: 'game-over'; ranking: RankingEntry[] };
 
+/** What a player receives over the API: its view, what happened and what it may do. */
+export interface PlayerUpdate {
+  version: number;
+  events: GameEvent[];
+  /** `finalRanking` is present only once the game is over. */
+  view: TableView & { finalRanking?: RankingEntry[] };
+  legalMoves: LegalMove[];
+}
+
 export interface Transition {
   state: GameState;
   events: GameEvent[];

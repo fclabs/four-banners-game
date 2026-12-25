@@ -1,13 +1,15 @@
 # Context: milestone 3 (storage, service and protocol)
 
-State after Iteration 1. Branch `fedecasta-ai/write-milestone-3-spec`. The plan's working rules name
+State after Iteration 2. Branch `fedecasta-ai/write-milestone-3-spec`. The plan's working rules name
 `fedecasta-ai/huchen`, which is out of date: stay on the current branch, never push.
 
 ## Current state
 
 - Engine (`src/engine`) and players (`src/players`) exist from earlier milestones.
-- Configuration and the memory and file object stores exist. Nothing calls them yet.
-- `src/state`, `src/service` and `app/api` are still empty or absent.
+- Configuration and the memory and file object stores exist.
+- Domain Zod schemas, stored-document schemas and `GameStateManager` exist. Nothing outside tests
+  calls the manager or the configuration yet.
+- `src/service` and `app/api` are still empty or absent.
 
 ## File map (added in this milestone)
 
@@ -22,6 +24,15 @@ State after Iteration 1. Branch `fedecasta-ai/write-milestone-3-spec`. The plan'
 | `tests/unit/storage/object-store.contract.ts` | `runObjectStoreContract(name, makeStore)`; not a test file itself |
 | `tests/unit/storage/{memory,file}-store.test.ts` | Contract per driver plus driver specifics |
 | `tests/unit/storage/{keys,json,factory}.test.ts` | Key rules, JSON helpers, factory |
+| `src/domain/schemas.ts` | Strict Zod schemas of domain data, compile-checked against the types |
+| `src/domain/types.ts` | Domain types, now with `PlayerUpdate` |
+| `src/domain/rules.ts` | Rule tables, now with `ENGINE_VERSION` (1) |
+| `src/state/keys.ts` | Key builders, id pattern |
+| `src/state/schemas.ts` | `GameMetaSchema`, `CommitSchema`, `HeadSchema` and their types |
+| `src/state/errors.ts` | Typed state errors |
+| `src/state/game-state-manager.ts` | `GameStateManager` |
+| `tests/unit/state/fixtures.ts` | `meta()`, `initialBody()`, `nextBody()` from real engine games |
+| `tests/unit/state/{keys,schemas,game-state-manager}.test.ts` | State tests, manager on both drivers |
 
 ## Public interfaces
 
@@ -66,7 +77,62 @@ Also exported: `MAX_KEY_LENGTH` (512), `MAX_LIST_LIMIT` (1000), `assertValidKey`
 `src/storage/index.ts`: `createObjectStore(config: Config): ObjectStore`. `memory` returns one shared
 instance per module instance; `file` returns a new `FileObjectStore(config.fileStoreDir)`.
 
+`src/domain/schemas.ts`: `CardSchema`, `SuitSchema`, `SeatInfoSchema`, `LegalMoveSchema`,
+`RankingEntrySchema`, `GameStateSchema`, `GameEventSchema`, `RevealedPileSchema`. There is no
+`PlayerUpdate` or `TableView` schema yet.
+
+```ts
+interface PlayerUpdate { // src/domain/types.ts
+  version: number;
+  events: GameEvent[];
+  view: TableView & { finalRanking?: RankingEntry[] };
+  legalMoves: LegalMove[];
+}
+```
+
+`src/state/schemas.ts`
+
+```ts
+interface GameMeta {
+  schemaVersion: 1; gameId: string; engineVersion: number; createdAt: string; // toISOString form
+  seats: SeatInfo[]; seatTokenHashes: (string | null)[]; // by seat: 64 hex iff human
+}
+interface Commit {
+  schemaVersion: 1; version: number; at: string;
+  clientRequestId: string | null; // 1-128 chars; null exactly at version 0
+  moves: { seat: number; moveId: string }[];
+  events: GameEvent[]; state: GameState; history: RevealedPile[];
+}
+type CommitBody = Omit<Commit, 'schemaVersion'>;
+```
+
+`src/state/game-state-manager.ts`
+
+```ts
+new GameStateManager(store: ObjectStore)
+create(meta: GameMeta, initial: CommitBody): Promise<Commit> // GameExistsError, InvalidCommitError
+loadMeta(gameId): Promise<GameMeta>                // GameNotFoundError
+loadLatest(gameId): Promise<Commit>                // GameNotFoundError
+load(gameId, version): Promise<Commit>             // GameNotFoundError, CommitNotFoundError
+commit(gameId, next: CommitBody): Promise<Commit>  // CommitConflictError, InvalidCommitError
+```
+
+All methods also raise `InvalidGameIdError`; reads raise the storage `CorruptObjectError`.
+Errors are in `src/state/errors.ts`: `gameId` on all but `InvalidCommitError` (`reason`), `version`
+on the two commit errors. `commit` checks neither that the game exists nor that the version is
+latest + 1; the caller loads first.
+
+`src/state/keys.ts`: `GAME_ID_PATTERN`, `MAX_COMMIT_VERSION`, `INDEX_CREATED_PREFIX`,
+`assertValidGameId`, `gameKeyPrefix`, `metaKey`, `commitsPrefix`, `commitKey`, `parseCommitKey`,
+`headKey`, `indexCreatedKey(date, gameId)`.
+
 ## Conventions and invariants
+
+- A game exists iff `meta.json` and commit 0 exist. Creation writes marker, meta, commit 0, head.
+- Commits are create-only; a second write of a version conflicts even if the bytes are identical.
+- `head.json` is a best-effort hint: its write errors are swallowed and reads never repair it.
+- Stored bytes are `JSON.stringify` of the Zod-parsed document, so key order is the schema's.
+- Layer rule: `state` imports only `storage`, `domain` and packages.
 
 - Key: 1–512 chars, `/`-joined segments each matching `^[A-Za-z0-9_-][A-Za-z0-9._-]*$`. So no
   empty, `.`, `..` or dot-leading segment (`a..b` inside a segment is allowed).
