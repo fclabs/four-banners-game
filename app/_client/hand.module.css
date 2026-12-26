@@ -20,6 +20,13 @@
   background: var(--card-face);
 }
 
+/* The selected card is raised and framed, so it is not told by colour alone. */
+.card[aria-pressed='true'] {
+  border-width: 4px;
+  background: var(--highlight);
+  transform: translateY(-4px);
+}
+
 @media (min-width: 768px) {
   .hand {
     display: flex;

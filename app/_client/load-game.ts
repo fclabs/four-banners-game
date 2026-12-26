@@ -19,10 +19,18 @@ export async function loadGame(
 ): Promise<GameAction> {
   const slot = readSlot(deps.storage());
   if (slot === null || slot.gameId !== gameId) return { type: 'no-access' };
-  if (handedOver !== null) return { type: 'adopt', update: handedOver };
+  if (handedOver !== null) return { type: 'adopt', update: handedOver, source: 'create' };
+  return readGame(deps, gameId, slot.seatToken);
+}
 
-  const result = await getUpdate(deps, gameId, slot.seatToken, 0);
-  if (result.kind === 'ok') return { type: 'adopt', update: result.body };
+/** Reads the whole game (`since=0`) with a token already known (FR-507 to FR-509). */
+export async function readGame(
+  deps: LoadDeps,
+  gameId: string,
+  seatToken: string,
+): Promise<GameAction> {
+  const result = await getUpdate(deps, gameId, seatToken, 0);
+  if (result.kind === 'ok') return { type: 'adopt', update: result.body, source: 'load' };
   if (result.kind === 'error') {
     const { status } = result;
     if (status === 401 || status === 404 || status === 410) {

@@ -1,6 +1,7 @@
-// The state of the game page: how the load went, the adopted update, the table it shows and the
-// points of each completed round.
-import type { GameEvent, PlayerUpdate } from '@/src/domain/types';
+// The state of the game page: how the load went, the adopted update, the table it shows, the points
+// of each completed round, the selected card, the move in flight and the notice.
+import type { Card, GameEvent, PlayerUpdate } from '@/src/domain/types';
+import type { MoveRequest } from './api-types';
 import { tableFromView, type TableModel } from './table-model';
 
 /** A status after which the game cannot be played from this browser (FR-508). */
@@ -16,12 +17,42 @@ export type LoadState =
 /** Points by seat, by round number. */
 export type RoundPoints = Readonly<Record<number, readonly number[]>>;
 
+/** Where an adopted update came from. A 200 of a move carries the card that was sent. */
+export type UpdateSource =
+  | { source: 'create' }
+  | { source: 'load' }
+  | { source: 'move'; card: Card }
+  /** The update of a 409 (FR-521). */
+  | { source: 'conflict' }
+  /** The read after a rejected move (FR-522). */
+  | { source: 'recovery' };
+
+/** The move being made. It locks the table until it ends. */
+export interface PendingMove {
+  /** Captured once: every retry sends it unchanged (FR-519). */
+  body: MoveRequest;
+  card: Card;
+  /**
+   * `sending`: in flight or waiting to resend. `failed`: waiting for `Reintentar`. `reading`: the
+   * move was rejected and the game is being read again.
+   */
+  stage: 'sending' | 'failed' | 'reading';
+}
+
+/** Why the player has to choose again (FR-521, FR-522). */
+export interface Notice {
+  kind: 'advanced' | 'rejected';
+}
+
 export interface GameState {
   load: LoadState;
   /** The newest update accepted. */
   update: PlayerUpdate | null;
   table: TableModel | null;
   roundPoints: RoundPoints;
+  selected: Card | null;
+  move: PendingMove | null;
+  notice: Notice | null;
 }
 
 export type GameAction =
@@ -30,14 +61,38 @@ export type GameAction =
   | { type: 'lost'; status: LostStatus }
   | { type: 'load-failed' }
   /** Shows the update's view at once, without replay. */
-  | { type: 'adopt'; update: PlayerUpdate };
+  | ({ type: 'adopt'; update: PlayerUpdate } & UpdateSource)
+  /** Selects the card, or deselects it when it is the selected one. */
+  | { type: 'select'; card: Card }
+  | { type: 'send'; body: MoveRequest; card: Card }
+  | { type: 'send-failed' }
+  | { type: 'resend' }
+  | { type: 'move-rejected' }
+  | { type: 'notice-expired' };
 
 export const initialGameState: GameState = {
   load: { kind: 'loading' },
   update: null,
   table: null,
   roundPoints: {},
+  selected: null,
+  move: null,
+  notice: null,
 };
+
+/** Whether the player may select a card and place it (FR-515, FR-517). */
+export function canAct({ load, update, move }: GameState): boolean {
+  return load.kind === 'ready' && move === null && (update?.legalMoves.length ?? 0) > 0;
+}
+
+/** The piles, from 1, where the card may be placed. */
+export function legalPiles(update: PlayerUpdate, card: Card | null): number[] {
+  return update.legalMoves.filter((move) => move.card === card).map((move) => move.pile);
+}
+
+function withStage(state: GameState, stage: PendingMove['stage']): GameState {
+  return state.move === null ? state : { ...state, move: { ...state.move, stage } };
+}
 
 /** Records each completed round by its number, so recording one twice changes nothing (FR-526). */
 export function recordRounds(points: RoundPoints, events: readonly GameEvent[]): RoundPoints {
@@ -60,14 +115,43 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return { ...state, load: { kind: 'failed' } };
     case 'adopt': {
       const { update } = action;
-      // FR-524: an older update is ignored whole.
-      if (state.update !== null && update.version < state.update.version) return state;
+      // FR-524: an older update is ignored whole. A move it answered still ends.
+      if (state.update !== null && update.version < state.update.version) {
+        return state.move === null
+          ? state
+          : { ...state, load: { kind: 'ready' }, selected: null, move: null };
+      }
       return {
         load: { kind: 'ready' },
         update,
         table: tableFromView(update.view),
         roundPoints: recordRounds(state.roundPoints, update.events),
+        selected: null,
+        move: null,
+        notice:
+          action.source === 'conflict'
+            ? { kind: 'advanced' }
+            : action.source === 'recovery'
+              ? { kind: 'rejected' }
+              : null,
       };
     }
+    case 'select':
+      if (!canAct(state) || legalPiles(state.update!, action.card).length === 0) return state;
+      return { ...state, selected: state.selected === action.card ? null : action.card };
+    case 'send':
+      return {
+        ...state,
+        move: { body: action.body, card: action.card, stage: 'sending' },
+        notice: null,
+      };
+    case 'send-failed':
+      return withStage(state, 'failed');
+    case 'resend':
+      return withStage(state, 'sending');
+    case 'move-rejected':
+      return withStage(state, 'reading');
+    case 'notice-expired':
+      return { ...state, notice: null };
   }
 }

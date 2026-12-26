@@ -2,15 +2,26 @@
 
 import Link from 'next/link';
 import { useEffect, useReducer, useRef, useState } from 'react';
-import type { PlayerUpdate } from '@/src/domain/types';
+import type { Card, PlayerUpdate } from '@/src/domain/types';
 import { Battlefield } from './battlefield';
 import { COPY } from './copy';
 import { useClientDeps, WithClientDeps } from './deps';
 import styles from './game-page.module.css';
-import { gameReducer, initialGameState } from './game-state';
+import {
+  canAct,
+  gameReducer,
+  type GameState,
+  initialGameState,
+  legalPiles,
+  type PendingMove,
+} from './game-state';
 import { Hand } from './hand';
+import { newRequestId } from './ids';
 import { takeKeptUpdate } from './kept-update';
-import { loadGame } from './load-game';
+import { loadGame, readGame } from './load-game';
+import { Notice } from './notice';
+import { RETRY_DELAYS_MS, sendMove } from './send-move';
+import { readSlot } from './slot';
 import { StatusLine } from './status-line';
 
 function Message({ text, onRetry }: { text: string; onRetry?: () => void }) {
@@ -28,31 +39,117 @@ function Message({ text, onRetry }: { text: string; onRetry?: () => void }) {
   );
 }
 
+export const NOTICE_MS = 4_000;
+
+function statusText(state: GameState): string {
+  if (state.move !== null) {
+    if (state.move.stage === 'failed') return COPY.game.moveFailed;
+    return state.move.stage === 'reading' ? COPY.game.loading : COPY.game.rivalsPlaying;
+  }
+  if (!canAct(state)) return '';
+  return state.selected === null ? COPY.game.chooseCard : COPY.game.choosePile;
+}
+
 function Game({ gameId }: { gameId: string }) {
   const deps = useClientDeps();
   const [state, dispatch] = useReducer(gameReducer, initialGameState);
   const [attempt, setAttempt] = useState(0);
   // Taken once per page: an effect that runs again (strict mode) must find the same update.
   const handedOver = useRef<PlayerUpdate | null | undefined>(undefined);
+  // Kept from the load: the slot may hold another game by the time a move is sent (FR-508).
+  const seatToken = useRef('');
+  // Set while a send runs, so two presses in one batch send once.
+  const sending = useRef(false);
+  const left = useRef(false);
+
+  useEffect(() => {
+    left.current = false;
+    return () => {
+      left.current = true;
+    };
+  }, []);
 
   // The storage is read after mount only (FR-532).
   useEffect(() => {
-    let left = false;
+    let stale = false;
     if (handedOver.current === undefined) handedOver.current = takeKeptUpdate(gameId);
+    const slot = readSlot(deps.storage());
+    if (slot?.gameId === gameId) seatToken.current = slot.seatToken;
     void loadGame(deps, gameId, handedOver.current).then((action) => {
-      if (!left) dispatch(action);
+      if (!stale) dispatch(action);
     });
     return () => {
-      left = true;
+      stale = true;
     };
   }, [deps, gameId, attempt]);
 
-  function retry() {
-    dispatch({ type: 'loading' });
-    setAttempt((count) => count + 1);
+  useEffect(() => {
+    if (state.notice === null) return;
+    const { setTimeout, clearTimeout } = deps;
+    const timer = setTimeout(() => dispatch({ type: 'notice-expired' }), NOTICE_MS);
+    return () => clearTimeout(timer as never);
+  }, [deps, state.notice]);
+
+  /** Reads the game again after a rejected move (FR-522). */
+  async function recover() {
+    const action = await readGame(deps, gameId, seatToken.current);
+    if (left.current) return;
+    dispatch(action.type === 'adopt' ? { ...action, source: 'recovery' } : action);
   }
 
-  const { load, table, update } = state;
+  async function send(
+    { body, card }: Pick<PendingMove, 'body' | 'card'>,
+    delays: readonly number[],
+  ) {
+    sending.current = true;
+    const outcome = await sendMove(deps, gameId, seatToken.current, body, {
+      delays,
+      stopped: () => left.current,
+    });
+    sending.current = false;
+    if (outcome === null || left.current) return;
+    switch (outcome.kind) {
+      case 'accepted':
+        dispatch({ type: 'adopt', update: outcome.update, source: 'move', card });
+        break;
+      case 'conflict':
+        dispatch({ type: 'adopt', update: outcome.update, source: 'conflict' });
+        break;
+      case 'lost':
+        dispatch({ type: 'lost', status: outcome.status });
+        break;
+      case 'failed':
+        dispatch({ type: 'send-failed' });
+        break;
+      case 'rejected':
+        dispatch({ type: 'move-rejected' });
+        await recover();
+    }
+  }
+
+  function place(card: Card, pile: number) {
+    const { update } = state;
+    const legal = update?.legalMoves.find((move) => move.card === card && move.pile === pile);
+    if (sending.current || update === null || legal === undefined) return;
+    const body = { version: update.version, moveId: legal.id, clientRequestId: newRequestId() };
+    dispatch({ type: 'send', body, card });
+    void send({ body, card }, RETRY_DELAYS_MS);
+  }
+
+  function resend(move: PendingMove) {
+    if (sending.current) return;
+    dispatch({ type: 'resend' });
+    void send(move, []);
+  }
+
+  function retry() {
+    dispatch({ type: 'loading' });
+    // After a rejected move the read to repeat is the recovery, which keeps its notice.
+    if (state.move?.stage === 'reading') void recover();
+    else setAttempt((count) => count + 1);
+  }
+
+  const { load, table, update, selected, move, notice } = state;
   if (load.kind === 'no-access') return <Message text={COPY.game.noAccess} />;
   if (load.kind === 'lost') return <Message text={COPY.game.lost[load.status]} />;
   if (load.kind === 'failed') return <Message text={COPY.game.loadFailed} onRetry={retry} />;
@@ -64,6 +161,14 @@ function Game({ gameId }: { gameId: string }) {
     );
   }
 
+  const acting = canAct(state);
+  const placing = {
+    piles: acting ? legalPiles(update, selected) : [],
+    onPlace: (pile: number) => {
+      if (selected !== null) place(selected, pile);
+    },
+  };
+
   return (
     <main className={styles.page}>
       <header className={styles.header}>
@@ -72,9 +177,20 @@ function Game({ gameId }: { gameId: string }) {
         </h1>
         {update.view.phase !== 'game-over' && <Link href="/">{COPY.game.leave}</Link>}
       </header>
-      <Battlefield table={table} />
-      <StatusLine text="" />
-      <Hand cards={table.hand} />
+      <Battlefield table={table} placing={placing} />
+      <StatusLine text={statusText(state)} />
+      {move?.stage === 'failed' && (
+        <button type="button" className="primary" onClick={() => resend(move)}>
+          {COPY.game.retry}
+        </button>
+      )}
+      {notice !== null && <Notice text={COPY.game.notice[notice.kind]} />}
+      <Hand
+        cards={table.hand}
+        selected={selected}
+        disabled={!acting}
+        onPress={(card) => dispatch({ type: 'select', card })}
+      />
     </main>
   );
 }

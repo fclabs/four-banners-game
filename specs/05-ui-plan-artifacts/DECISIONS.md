@@ -55,3 +55,25 @@
   fit 390 px. The row's accessible name is on a `role="img"` label inside the header, so that
   `Reparte` and `Juega` stay readable next to it.
 - Also: the acting row has `aria-current="true"`, a highlight and the text `Juega`.
+
+## D-010: Move state lives in the reducer; sending is a React-free function (Iteration 4)
+
+- Decision: `move`, `selected` and `notice` are reducer state; `sendMove` does the retries. The
+  `adopt` action names its `source` (and the sent card for a move), which sets the notice.
+- Consequences: Iteration 5 replays `create` and `move` adoptions only.
+
+## D-011: A failed re-read shows the load-failed screen (Iteration 4)
+
+- Context: FR-522 says a failed read is handled as FR-509.
+- Decision: the same full message and `Reintentar` as a failed load; the pending move stays in the
+  `reading` stage, so the retry repeats the recovery and still shows the notice.
+- Rejected: an inline message that keeps the old table.
+
+## D-012: The notice is separate from the status line, and ends when a move is sent (Iteration 4)
+
+- Decision: the notice is its own `role="alert"`; the status keeps saying what to do. Selecting a
+  card does not remove it; sending the next move does.
+
+## D-013: `newRequestId()` is called directly by the game page (Iteration 4)
+
+- Decision: no UUID source in `ClientDeps` (see D-005); VC-517 is covered at `ids.ts`.

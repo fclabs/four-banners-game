@@ -7,7 +7,7 @@ import { makeUpdate, startGame } from './support/games';
 import { inProcessApi } from './support/in-process-api';
 
 const adopt = (update: PlayerUpdate, state = initialGameState) =>
-  gameReducer(state, { type: 'adopt', update });
+  gameReducer(state, { type: 'adopt', update, source: 'load' });
 
 const completed = (round: number, points: number[]) =>
   ({ type: 'round-completed', round, points, totals: points }) as const;
@@ -58,5 +58,20 @@ describe('VC-507: round points of a load', () => {
     const state = adopt(update, adopt(update));
 
     expect(state.roundPoints).toEqual({ 1: [2, 1] });
+  });
+});
+
+describe('VC-518: the update of a 409', () => {
+  it('records the round points of its events and sets the notice', () => {
+    const update = { ...makeUpdate({ round: 2 }, 2), events: [completed(1, [2, 1])] };
+
+    const state = gameReducer(adopt(makeUpdate()), {
+      type: 'adopt',
+      update,
+      source: 'conflict',
+    });
+
+    expect(state.roundPoints).toEqual({ 1: [2, 1] });
+    expect(state.notice).toEqual({ kind: 'advanced' });
   });
 });

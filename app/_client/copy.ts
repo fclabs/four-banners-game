@@ -46,6 +46,16 @@ export const COPY = {
     faceDown: (count: number): string => `Cartas boca abajo: ${count}`,
     placed: (position: number, card: string): string => `${position}: ${card}`,
     hand: 'Tu mano',
+    placeHere: 'Colocar acá',
+    placeHereIn: (pile: number): string => `Colocar acá, pila ${pile}`,
+    chooseCard: 'Tu turno: elegí una carta',
+    choosePile: 'Elegí una pila',
+    rivalsPlaying: 'Juegan los rivales…',
+    moveFailed: 'No se pudo enviar la jugada.',
+    notice: {
+      advanced: 'La partida avanzó. Elegí de nuevo.',
+      rejected: 'No se pudo jugar esa carta. Elegí de nuevo.',
+    },
   },
   rules: {
     button: 'Cómo se juega',

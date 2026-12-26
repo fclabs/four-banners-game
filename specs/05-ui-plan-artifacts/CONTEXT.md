@@ -1,4 +1,4 @@
-# Context: playable UI, after Iteration 3
+# Context: playable UI, after Iteration 4
 
 Branch `fedecasta-ai/milestone-4-playable-ui` (do not push).
 
@@ -6,8 +6,8 @@ Branch `fedecasta-ai/milestone-4-playable-ui` (do not push).
 
 - Engine, players, storage, service and the three HTTP routes are complete (specs 01–04).
 - UI: `/` is the new-game page (create, continue, rules dialog). `/game/[id]` loads a game, shows
-  its table and its load errors. Hand cards are always disabled, the status line is empty, the 201
-  update is shown without replay, and there are no scores or game-over screen yet.
+  its table and load errors, and lets the player place cards, with retries and recovery. The 201
+  and 200 updates are shown without replay, and there are no scores or game-over screen yet.
 - Test setup: `pnpm test` runs two Vitest projects, `unit` (node, `tests/unit/**/*.test.ts`) and
   `ui` (jsdom, `tests/ui/**/*.test.{ts,tsx}`, setup `tests/ui/setup.ts`). One project:
   `pnpm vitest run --project ui`.
@@ -32,7 +32,9 @@ Branch `fedecasta-ai/milestone-4-playable-ui` (do not push).
 | `app/_client/new-game-page.tsx` (+ css) | `NewGamePage` |
 | `app/_client/game-page.tsx` (+ css) | `GamePage`: load states, header with `Salir`, table |
 | `app/_client/game-state.ts` | `gameReducer`, `initialGameState`, `recordRounds` |
-| `app/_client/load-game.ts` | `loadGame` (no React) |
+| `app/_client/load-game.ts` | `loadGame`, `readGame` (no React) |
+| `app/_client/send-move.ts` | `sendMove`, `RETRY_DELAYS_MS` (no React) |
+| `app/_client/notice.tsx` (+ css) | `Notice` (`role="alert"`) |
 | `app/_client/table-model.ts` | `TableModel`, `tableFromView`, `rowOrder` |
 | `app/_client/battlefield.tsx` (+ css) | `Battlefield` grid |
 | `app/_client/{hand,pawn,card-face,status-line}.tsx` (+ css), `suit-icon.tsx` | `Hand`, `Pawn`, `initialOf`, `CardFace`, `StatusLine`, `SuitIcon` |
@@ -47,6 +49,7 @@ Branch `fedecasta-ai/milestone-4-playable-ui` (do not push).
 | `tests/ui/{new-game,rules-dialog}.test.tsx` | VC-501 to VC-505, VC-529 create part |
 | `tests/ui/support/games.ts` | `startGame(api, rounds, aiCount)`, `makeUpdate`, `seatsNamed` |
 | `tests/ui/{game-load,battlefield}.test.tsx`, `game-state.test.ts` | VC-506 to 512, 520, 524, 528 |
+| `tests/ui/moves.test.tsx` | VC-508 (move), 513 to 516, 518, 519, 528 (after a move) |
 | `tests/ui/smoke.test.tsx` | Create, read, move through `api.ts`; TSX and user-event in jsdom |
 | `tests/ui/static-rules.test.ts` | No `app/api` import from the UI; dependencies (node environment) |
 
@@ -103,13 +106,24 @@ inProcessApi(): { fetch, service, calls: RecordedCall[], failNext(...failures) }
 ```ts
 // game-state.ts
 type LoadState = { kind: 'loading' | 'ready' | 'no-access' | 'failed' } | { kind: 'lost'; status: 401|404|410 }
-interface GameState { load; update: PlayerUpdate | null; table: TableModel | null; roundPoints }
+interface PendingMove { body: MoveRequest; card: Card; stage: 'sending' | 'failed' | 'reading' }
+interface GameState { load; update; table; roundPoints /* round -> points by seat */;
+  selected: Card | null; move: PendingMove | null; notice: { kind: 'advanced' | 'rejected' } | null }
+type UpdateSource = { source: 'create' | 'load' | 'conflict' | 'recovery' } | { source: 'move'; card: Card }
 type GameAction = { type: 'loading' | 'no-access' | 'load-failed' } | { type: 'lost'; status }
-  | { type: 'adopt'; update }   // ignores a lower version; view at once; records round points
-// roundPoints: Record<round, points by seat>
+  | ({ type: 'adopt'; update } & UpdateSource)  // view at once; ends the move, clears selection
+  | { type: 'select'; card } | { type: 'send'; body; card }
+  | { type: 'send-failed' | 'resend' | 'move-rejected' | 'notice-expired' }
+canAct(state): boolean          // ready, no move, legalMoves not empty
+legalPiles(update, card): number[]
 
-// load-game.ts — checks the slot, then GET ?since=0; removes the own slot on 401/404/410
-loadGame(deps: ApiDeps & { storage() }, gameId, handedOver?): Promise<GameAction>
+// load-game.ts — 401/404/410 remove the own slot
+loadGame(deps: ApiDeps & { storage() }, gameId, handedOver?): Promise<GameAction>  // create | load
+readGame(deps, gameId, seatToken): Promise<GameAction>                              // load
+
+// send-move.ts — resends the same body; null once stopped()
+sendMove(deps, gameId, seatToken, body, { delays, stopped }): Promise<MoveOutcome | null>
+// MoveOutcome: accepted | conflict (update) | lost (status) | rejected | failed
 
 // table-model.ts
 interface Cell { count: number; faces: Card[] | null }  // null = face down
@@ -117,14 +131,18 @@ interface TableSeat { seat; name; handCount; cells: Cell[] /* by pile */ }
 interface TableModel { round; rounds; cardsPerPlayer; pileCount; dealer; toAct; player;
   trumps: (Suit | null)[] /* by pile */; seats: TableSeat[] /* by seat */; hand; scores }
 
-<Battlefield table={TableModel} />
-<Hand cards={Card[]} />
-<StatusLine text={string} />
+<Battlefield table={TableModel} placing={{ piles: number[] /* from 1 */, onPlace(pile) }} />
+<Hand cards selected disabled onPress(card) />
+<StatusLine text />   <Notice text />
 <Pawn seat name />   <CardFace card />   <SuitIcon suit decorative? />
 ```
 
-`GamePage` keys the inner component by game id, takes the kept update once into a ref, and re-runs
-the load effect when `attempt` changes (`Reintentar`).
+`GamePage` keys the inner component by game id and takes the kept update once into a ref. The seat
+token is kept in a ref from the load, so a move still works (and only removes its own slot) after
+the slot changes. `send` runs `sendMove` and dispatches the outcome; `recover` reads after a
+rejected move and adopts with source `recovery`. `Reintentar` on a failed load re-runs the load
+effect (`attempt`), or `recover` while `move.stage === 'reading'`. The notice expires after 4 s
+(`NOTICE_MS`).
 
 ## Styles
 

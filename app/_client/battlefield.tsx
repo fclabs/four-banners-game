@@ -35,7 +35,21 @@ function PileCell({ cell }: { cell: Cell }) {
   );
 }
 
-function SeatRow({ seat, table }: { seat: TableSeat; table: TableModel }) {
+/** Offers to place the selected card in the pile, from 1. */
+export interface Placing {
+  piles: readonly number[];
+  onPlace: (pile: number) => void;
+}
+
+function SeatRow({
+  seat,
+  table,
+  placing,
+}: {
+  seat: TableSeat;
+  table: TableModel;
+  placing: Placing | null;
+}) {
   const acting = table.toAct === seat.seat;
   return (
     <tr className={acting ? styles.acting : undefined} aria-current={acting ? 'true' : undefined}>
@@ -55,6 +69,16 @@ function SeatRow({ seat, table }: { seat: TableSeat; table: TableModel }) {
       {seat.cells.map((cell, pile) => (
         <td key={pile} className={styles.cell}>
           <PileCell cell={cell} />
+          {placing?.piles.includes(pile + 1) === true && (
+            <button
+              type="button"
+              className={styles.place}
+              aria-label={COPY.game.placeHereIn(pile + 1)}
+              onClick={() => placing.onPlace(pile + 1)}
+            >
+              {COPY.game.placeHere}
+            </button>
+          )}
         </td>
       ))}
     </tr>
@@ -62,7 +86,7 @@ function SeatRow({ seat, table }: { seat: TableSeat; table: TableModel }) {
 }
 
 /** Piles are columns, seats are rows, the player at the bottom (FR-510 to FR-514). */
-export function Battlefield({ table }: { table: TableModel }) {
+export function Battlefield({ table, placing }: { table: TableModel; placing: Placing }) {
   return (
     <table className={styles.field} aria-label={COPY.game.battlefield}>
       <thead>
@@ -84,7 +108,12 @@ export function Battlefield({ table }: { table: TableModel }) {
       </thead>
       <tbody>
         {rowOrder(table).map((seat) => (
-          <SeatRow key={seat.seat} seat={seat} table={table} />
+          <SeatRow
+            key={seat.seat}
+            seat={seat}
+            table={table}
+            placing={seat.seat === table.player ? placing : null}
+          />
         ))}
       </tbody>
     </table>
