@@ -1,4 +1,4 @@
-# Context: playable UI, after Iteration 5
+# Context: playable UI, after Iteration 6
 
 Branch `fedecasta-ai/milestone-4-playable-ui` (do not push).
 
@@ -8,7 +8,8 @@ Branch `fedecasta-ai/milestone-4-playable-ui` (do not push).
 - UI: `/` is the new-game page (create, continue, rules dialog). `/game/[id]` loads a game, shows
   its table and load errors, and lets the player place cards, with retries and recovery. The 201
   and 200 updates replay event by event with the pile-by-pile battle. A side panel shows the pile
-  result and the totals. There is no `Planilla` dialog or game-over screen yet.
+  result and the totals, `Planilla` opens the score sheet, and a finished game shows the game-over
+  screen. All behaviour of spec 05 is in; the layout fixture, browser check and docs are left.
 - Test setup: `pnpm test` runs two Vitest projects, `unit` (node, `tests/unit/**/*.test.ts`) and
   `ui` (jsdom, `tests/ui/**/*.test.{ts,tsx}`, setup `tests/ui/setup.ts`). One project:
   `pnpm vitest run --project ui`.
@@ -22,16 +23,16 @@ Branch `fedecasta-ai/milestone-4-playable-ui` (do not push).
 | `app/_client/api.ts` | `createGame`, `getUpdate`, `submitMove`, `ApiResult`, `ApiDeps` |
 | `app/_client/api-types.ts` | `CreateGameRequest`, `CreateGameBody`, `MoveRequest`, `ErrorBody` |
 | `app/_client/shape.ts` | `isPlayerUpdate`, `isCreateBody` |
-| `app/_client/slot.ts` | `Slot`, `SLOT_KEY`, `browserStorage`, `readSlot`, `writeSlot`, `removeSlot` |
+| `app/_client/slot.ts` | `Slot`, `SLOT_KEY`, `browserStorage`, `readSlot`, `writeSlot`, `finishSlot`, `removeSlot` |
 | `app/_client/ids.ts` | `newRequestId` |
 | `app/_client/cards.ts` | `cardLabel` |
-| `app/_client/copy.ts` | `COPY`: `suitName`, `cardName`, `close`, `newGame.*`, `game.*`, `rules.*` |
+| `app/_client/copy.ts` | `COPY`: `suitName`, `cardName`, `close`, `newGame.*`, `game.*`, `sheet.*`, `gameOver.*`, `rules.*` |
 | `app/_client/deps.tsx` | `ClientDeps`, `ClientDepsProvider`, `WithClientDeps`, `useClientDeps` |
 | `app/_client/kept-update.ts` | `keepUpdate`, `takeKeptUpdate` |
 | `app/_client/dialog.tsx` (+ css) | `Dialog`, native modal with title and `Cerrar` |
 | `app/_client/rules-dialog.tsx` | `RulesDialog`: button and dialog |
 | `app/_client/new-game-page.tsx` (+ css) | `NewGamePage` |
-| `app/_client/game-page.tsx` (+ css) | `GamePage`: load states, header with `Salir`, table |
+| `app/_client/game-page.tsx` (+ css) | `GamePage`: load states, header with `Planilla` and `Salir`, table or game over |
 | `app/_client/game-state.ts` | `gameReducer`, `initialGameState`, `recordRounds` |
 | `app/_client/load-game.ts` | `loadGame`, `readGame` (no React) |
 | `app/_client/send-move.ts` | `sendMove`, `RETRY_DELAYS_MS` (no React) |
@@ -40,6 +41,8 @@ Branch `fedecasta-ai/milestone-4-playable-ui` (do not push).
 | `app/_client/replay.ts` | `HOLD_MS`, `replayStart`, `applyEvent`, `playStep` (no React) |
 | `app/_client/side-panel.tsx` (+ css) | `SidePanel`: pile result, and totals from 768 px |
 | `app/_client/battlefield.tsx` (+ css) | `Battlefield` grid |
+| `app/_client/score-sheet.tsx` (+ css) | `ScoreSheet` table, `ScoreSheetDialog` (button and dialog) |
+| `app/_client/game-over.tsx` (+ css) | `GameOver`: winner line, ranking, inline sheet, `Nueva partida` |
 | `app/_client/{hand,pawn,card-face,status-line}.tsx` (+ css), `suit-icon.tsx` | `Hand`, `Pawn`, `initialOf`, `CardFace`, `StatusLine`, `SuitIcon` |
 | `app/game/[id]/page.tsx` | Renders `GamePage` |
 | `app/globals.css` | Tokens, base styles of buttons, links, inputs, focus |
@@ -54,6 +57,9 @@ Branch `fedecasta-ai/milestone-4-playable-ui` (do not push).
 | `tests/ui/{game-load,battlefield}.test.tsx`, `game-state.test.ts` | VC-506 to 512, 520, 524, 528 |
 | `tests/ui/moves.test.tsx` | VC-508 (move), 513 to 516, 518, 519, 528 (after a move) |
 | `tests/ui/replay.test.tsx` | VC-502 (replay), 515 (replay), 521, 522, 523 |
+| `tests/ui/score-sheet.test.tsx` | `Planilla` and game over: VC-507, 518, 523, 525, 527, 529 |
+| `tests/ui/full-game.test.tsx` | VC-526, VC-530: whole games through the UI at 1 and 5 rivals |
+| `tests/ui/support/sheet.ts` | `sheetRows()`, `rankingRows()` |
 | `tests/ui/smoke.test.tsx` | Create, read, move through `api.ts`; TSX and user-event in jsdom |
 | `tests/ui/static-rules.test.ts` | No `app/api` import from the UI; dependencies (node environment) |
 
@@ -74,6 +80,7 @@ submitMove(deps, gameId, seatToken, MoveRequest) // conflict; errors 400 401 403
 // slot.ts — never throws; `storage` may be null
 readSlot(storage): Slot | null
 writeSlot(storage, slot): boolean
+finishSlot(storage, gameId): void               // `finished: true`, only that game's slot
 removeSlot(storage, gameId): void               // only when the slot is that game's
 browserStorage(): Storage | null                // call after mount only (FR-532)
 
@@ -147,6 +154,9 @@ playStep(table, events, from, context): { table, next, hold } // hold 0: ended, 
 <Battlefield table={TableModel} placing={{ piles: number[] /* from 1 */, onPlace(pile) }} />
 <Hand cards selected disabled onPress(card) />
 <StatusLine text />   <Notice text />
+<ScoreSheet names rounds totals />          // names, totals by seat; rounds: RoundPoints
+<ScoreSheetDialog {...ScoreSheetProps} />
+<GameOver {...ScoreSheetProps} ranking player />
 <Pawn seat name />   <CardFace card />   <SuitIcon suit decorative? />
 ```
 
@@ -165,6 +175,10 @@ replaying. `update.view` is already the final one during a replay.
 
 In tests each hold needs its own `act`: one long timer advance moves only one step
 (`replayed()` in `moves.test.tsx`).
+
+Game over (`over` in `GamePage`): load ready, `update.view.phase === 'game-over'` and no replay. It
+replaces the whole page (no header, side panel or hand) and an effect calls `finishSlot`. The sheet's
+totals are `table.scores`, so during a replay they grow per pile while rounds appear at their end.
 
 From 768 px the page is a two-column grid with `SidePanel` in the second column.
 

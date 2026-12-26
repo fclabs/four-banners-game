@@ -8,18 +8,23 @@ import { keepUpdate, takeKeptUpdate } from '@/app/_client/kept-update';
 import { NewGamePage } from '@/app/_client/new-game-page';
 import { readSlot, writeSlot } from '@/app/_client/slot';
 import type { GameEvent, PlayerUpdate } from '@/src/domain/types';
+import { stubDialog } from './support/dialog';
 import { makeUpdate, seatsNamed } from './support/games';
 import { inProcessApi } from './support/in-process-api';
 import { renderWithDeps, useFakeClock } from './support/render';
+import { sheetRows } from './support/sheet';
 
 let user: ReturnType<typeof useFakeClock>;
+let dialog: ReturnType<typeof stubDialog>;
 
 beforeEach(() => {
   user = useFakeClock();
+  dialog = stubDialog();
   takeKeptUpdate('');
 });
 
 afterEach(() => {
+  dialog.restore();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -219,7 +224,11 @@ describe('VC-522: the battle, pile by pile', () => {
 
   it('holds each pile 3 s, marks only the winners and then deals the next round', async () => {
     await move(before, 3, after);
+    // Left open: it follows the replay (`Planilla`).
+    await user.click(screen.getByRole('button', { name: 'Planilla' }));
     await wait(600);
+    const onlyTotals = (ana: string, bruno: string) => [['Total', ana, bruno]];
+    expect(sheetRows()).toEqual(onlyTotals('0', '2'));
 
     // Pile 1: face up, with pawns on the winning cards only.
     expect(status()).toBe('Batalla: pila 1');
@@ -258,10 +267,15 @@ describe('VC-522: the battle, pile by pile', () => {
     expect(totals()).toEqual(['Ana: 2 puntos', 'Bruno: 2 puntos']);
     await wait(2_999);
     expect(status()).toBe('Batalla: pila 3');
+    expect(sheetRows()).toEqual(onlyTotals('2', '2'));
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Ronda 2 de 10 · 4 cartas');
     await wait(1);
 
     // The new round, 9 s after pile 1, with the rival's first card.
+    expect(sheetRows()).toEqual([
+      ['2', '2', '2'],
+      ['Total', '2', '2'],
+    ]);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Ronda 3 de 10 · 5 cartas');
     expect(hand()).toHaveLength(5);
     expect(within(rows()[1]!).getByText('Reparte')).toBeTruthy();

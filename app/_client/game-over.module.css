@@ -1,0 +1,52 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  max-width: 640px;
+  margin-inline: auto;
+  padding: 8px;
+}
+
+.page h1,
+.page h2 {
+  margin: 0;
+  text-align: center;
+}
+
+.winner {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.ranking {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: left;
+}
+
+.ranking th,
+.ranking td {
+  padding: 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ranking .number {
+  width: 4.5rem;
+  text-align: center;
+}
+
+.player {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

@@ -92,3 +92,16 @@
 - Decision: `SidePanel` is one element, placed by CSS: a second column from 768 px; below that it
   follows the status line, with the totals hidden.
 - Consequences: Iteration 6 adds `Planilla` beside it, not a new panel.
+
+## D-016: Game over is its own screen (Iteration 6)
+
+- Context: FR-530 replaces the table and status line, and shows the score sheet inline.
+- Decision: the round line, side panel, hand, `Planilla` button and `Salir` go too; a new heading
+  `Fin de la partida` names the screen.
+- Rejected: keeping the header and side panel, which would repeat the totals.
+
+## D-017: The sheet's totals row is the server's scores (Iteration 6)
+
+- Decision: it shows `table.scores`, not a sum of the recorded rows (BR-501), so it always agrees
+  with the side panel.
+- Consequences: during a battle it is ahead of the round rows until the round completes.

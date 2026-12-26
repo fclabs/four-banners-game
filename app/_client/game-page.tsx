@@ -7,6 +7,7 @@ import { Battlefield } from './battlefield';
 import { COPY } from './copy';
 import { useClientDeps, WithClientDeps } from './deps';
 import styles from './game-page.module.css';
+import { GameOver } from './game-over';
 import {
   canAct,
   gameReducer,
@@ -20,9 +21,10 @@ import { newRequestId } from './ids';
 import { takeKeptUpdate } from './kept-update';
 import { loadGame, readGame } from './load-game';
 import { Notice } from './notice';
+import { ScoreSheetDialog } from './score-sheet';
 import { SidePanel } from './side-panel';
 import { RETRY_DELAYS_MS, sendMove } from './send-move';
-import { readSlot } from './slot';
+import { finishSlot, readSlot } from './slot';
 import { StatusLine } from './status-line';
 
 function Message({ text, onRetry }: { text: string; onRetry?: () => void }) {
@@ -103,6 +105,16 @@ function Game({ gameId }: { gameId: string }) {
     return () => clearTimeout(timer as never);
   }, [deps, state.replay]);
 
+  // Once the last replay has ended, or at once on a load (FR-530).
+  const over =
+    state.load.kind === 'ready' &&
+    state.update?.view.phase === 'game-over' &&
+    state.replay === null;
+
+  useEffect(() => {
+    if (over) finishSlot(deps.storage(), gameId);
+  }, [deps, gameId, over]);
+
   /** Reads the game again after a rejected move (FR-522). */
   async function recover() {
     const action = await readGame(deps, gameId, seatToken.current);
@@ -174,6 +186,15 @@ function Game({ gameId }: { gameId: string }) {
     );
   }
 
+  const sheet = {
+    names: table.seats.map(({ name }) => name),
+    rounds: state.roundPoints,
+    totals: table.scores,
+  };
+  if (over) {
+    return <GameOver {...sheet} ranking={update.view.finalRanking ?? []} player={table.player} />;
+  }
+
   const acting = canAct(state);
   const placing = {
     piles: acting ? legalPiles(update, selected) : [],
@@ -188,7 +209,10 @@ function Game({ gameId }: { gameId: string }) {
         <h1 className={styles.round}>
           {COPY.game.roundLine(table.round, table.rounds, table.cardsPerPlayer)}
         </h1>
-        {update.view.phase !== 'game-over' && <Link href="/">{COPY.game.leave}</Link>}
+        <div className={styles.actions}>
+          <ScoreSheetDialog {...sheet} />
+          {update.view.phase !== 'game-over' && <Link href="/">{COPY.game.leave}</Link>}
+        </div>
       </header>
       <Battlefield table={table} placing={placing} />
       <StatusLine text={statusText(state)} />

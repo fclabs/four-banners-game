@@ -47,6 +47,15 @@ export function writeSlot(storage: Pick<Storage, 'setItem'> | null, slot: Slot):
   }
 }
 
+/** Marks the slot finished, only if it is the one of `gameId`. */
+export function finishSlot(
+  storage: Pick<Storage, 'getItem' | 'setItem'> | null,
+  gameId: string,
+): void {
+  const slot = readSlot(storage);
+  if (slot?.gameId === gameId) writeSlot(storage, { ...slot, finished: true });
+}
+
 /** Removes the slot only if it is the one of `gameId`: another game's slot is kept (FR-508). */
 export function removeSlot(
   storage: Pick<Storage, 'getItem' | 'removeItem'> | null,

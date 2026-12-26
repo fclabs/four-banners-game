@@ -67,6 +67,22 @@ export const COPY = {
       rejected: 'No se pudo jugar esa carta. Elegí de nuevo.',
     },
   },
+  sheet: {
+    title: 'Planilla',
+    round: 'Ronda',
+    total: 'Total',
+  },
+  gameOver: {
+    title: 'Fin de la partida',
+    ranking: 'Posiciones',
+    place: 'Puesto',
+    player: 'Jugador',
+    points: 'Puntos',
+    youWon: '¡Ganaste!',
+    winner: (name: string): string => `Ganó ${name}`,
+    tie: (names: readonly string[]): string =>
+      `Empate entre ${new Intl.ListFormat('es').format(names)}`,
+  },
   rules: {
     button: 'Cómo se juega',
     title: 'Cómo se juega',
