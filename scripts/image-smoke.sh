@@ -34,7 +34,8 @@ start() {
 arch=$(docker image inspect -f '{{.Os}}/{{.Architecture}}' "$image")
 # PLATFORM overrides the expected platform, for trying a native build on another machine.
 [[ $arch == "${PLATFORM:-linux/amd64}" ]] || fail "platform is $arch"
-size=$(docker image inspect -f '{{.Size}}' "$image")
+# Measured inside the container: `docker image inspect` gives the compressed size on some hosts.
+size=$(docker run --rm --user 0 --entrypoint du "$image" -sxB1 / | cut -f1)
 ((size <= max_bytes)) || fail "image is $size bytes"
 
 start
