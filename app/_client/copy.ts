@@ -52,6 +52,16 @@ export const COPY = {
     choosePile: 'Elegí una pila',
     rivalsPlaying: 'Juegan los rivales…',
     moveFailed: 'No se pudo enviar la jugada.',
+    battle: (pile: number): string => `Batalla: pila ${pile}`,
+    placedWon: (position: number, card: string, winner: string): string =>
+      `${position}: ${card}, gana ${winner}`,
+    result: (pile: number): string => `Resultado de la pila ${pile}`,
+    leader: (name: string): string => `Sale: ${name}`,
+    leadSuit: (suit: string): string => `Palo de salida: ${suit}`,
+    points: (name: string, points: number): string =>
+      `${name}: ${points} ${points === 1 ? 'punto' : 'puntos'}`,
+    nobodyScores: 'Nadie suma',
+    scores: 'Puntos',
     notice: {
       advanced: 'La partida avanzó. Elegí de nuevo.',
       rejected: 'No se pudo jugar esa carta. Elegí de nuevo.',

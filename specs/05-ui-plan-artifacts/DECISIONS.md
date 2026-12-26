@@ -77,3 +77,18 @@
 ## D-013: `newRequestId()` is called directly by the game page (Iteration 4)
 
 - Decision: no UUID source in `ClientDeps` (see D-005); VC-517 is covered at `ids.ts`.
+
+## D-014: The replay advances in the reducer, one held step at a time (Iteration 5)
+
+- Decision: each step applies the events up to the next one with a hold, so zero-hold events never
+  get a frame of their own; the page only runs the timer. The same version adopted again during a
+  replay is ignored.
+- Rejected: a timer queue outside React state, which would need its own cancellation.
+- Consequences: "replay ended" is `state.replay === null`.
+
+## D-015: The side panel starts with totals and the pile result (Iteration 5)
+
+- Context: the result panel lives in the side panel, and VC-522 reads totals there.
+- Decision: `SidePanel` is one element, placed by CSS: a second column from 768 px; below that it
+  follows the status line, with the totals hidden.
+- Consequences: Iteration 6 adds `Planilla` beside it, not a new panel.

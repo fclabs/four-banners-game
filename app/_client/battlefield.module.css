@@ -108,6 +108,7 @@
 
 .face {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 2px;
@@ -115,6 +116,13 @@
   border-radius: 6px;
   background: var(--card-face);
   font-size: 0.8125rem;
+}
+
+/* The winner's pawn, small enough to sit on the card. */
+.winner > span {
+  width: 18px;
+  height: 18px;
+  font-size: 0.625rem;
 }
 
 .place {

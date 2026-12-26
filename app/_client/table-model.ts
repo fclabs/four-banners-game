@@ -17,6 +17,20 @@ export interface TableSeat {
   cells: Cell[];
 }
 
+/** The pile being resolved: who leads it and with which suit. */
+export interface Battle {
+  /** From 1. */
+  pile: number;
+  leader: number;
+  leadSuit: Suit;
+}
+
+/** A resolved pile, for the result panel. */
+export interface PileOutcome extends Battle {
+  /** By seat. */
+  points: readonly number[];
+}
+
 export interface TableModel {
   round: number;
   rounds: number;
@@ -34,6 +48,12 @@ export interface TableModel {
   hand: Card[];
   /** Totals by seat. */
   scores: number[];
+  /** `winners[pile][position]`, both from 0: the seat that won it. Empty until resolved. */
+  winners: (number | null)[][];
+  /** Set from a pile's reveal until the next round. */
+  battle: Battle | null;
+  /** The last resolved pile of the round. */
+  result: PileOutcome | null;
 }
 
 export function tableFromView(view: PlayerUpdate['view']): TableModel {
@@ -59,6 +79,29 @@ export function tableFromView(view: PlayerUpdate['view']): TableModel {
     })),
     hand: [...view.hand],
     scores: [...view.scores],
+    winners: piles.map(() => []),
+    battle: null,
+    result: null,
+  };
+}
+
+/** The table of a game not yet dealt: every seat with 0 points. */
+export function emptyTable(view: PlayerUpdate['view'], rounds = view.rounds): TableModel {
+  return {
+    round: 0,
+    rounds,
+    cardsPerPlayer: 0,
+    pileCount: 0,
+    dealer: view.dealer,
+    toAct: null,
+    player: view.seat,
+    trumps: [],
+    seats: view.seats.map(({ name }, seat) => ({ seat, name, handCount: 0, cells: [] })),
+    hand: [],
+    scores: view.seats.map(() => 0),
+    winners: [],
+    battle: null,
+    result: null,
   };
 }
 

@@ -20,6 +20,7 @@ import { newRequestId } from './ids';
 import { takeKeptUpdate } from './kept-update';
 import { loadGame, readGame } from './load-game';
 import { Notice } from './notice';
+import { SidePanel } from './side-panel';
 import { RETRY_DELAYS_MS, sendMove } from './send-move';
 import { readSlot } from './slot';
 import { StatusLine } from './status-line';
@@ -45,6 +46,10 @@ function statusText(state: GameState): string {
   if (state.move !== null) {
     if (state.move.stage === 'failed') return COPY.game.moveFailed;
     return state.move.stage === 'reading' ? COPY.game.loading : COPY.game.rivalsPlaying;
+  }
+  if (state.replay !== null) {
+    const battle = state.table?.battle;
+    return battle ? COPY.game.battle(battle.pile) : COPY.game.rivalsPlaying;
   }
   if (!canAct(state)) return '';
   return state.selected === null ? COPY.game.chooseCard : COPY.game.choosePile;
@@ -89,6 +94,14 @@ function Game({ gameId }: { gameId: string }) {
     const timer = setTimeout(() => dispatch({ type: 'notice-expired' }), NOTICE_MS);
     return () => clearTimeout(timer as never);
   }, [deps, state.notice]);
+
+  // Each step of the replay is a new object, so each one gets its own hold.
+  useEffect(() => {
+    if (state.replay === null) return;
+    const { setTimeout, clearTimeout } = deps;
+    const timer = setTimeout(() => dispatch({ type: 'replay-advance' }), state.replay.hold);
+    return () => clearTimeout(timer as never);
+  }, [deps, state.replay]);
 
   /** Reads the game again after a rejected move (FR-522). */
   async function recover() {
@@ -185,6 +198,7 @@ function Game({ gameId }: { gameId: string }) {
         </button>
       )}
       {notice !== null && <Notice text={COPY.game.notice[notice.kind]} />}
+      <SidePanel table={table} />
       <Hand
         cards={table.hand}
         selected={selected}

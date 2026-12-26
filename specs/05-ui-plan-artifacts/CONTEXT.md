@@ -1,4 +1,4 @@
-# Context: playable UI, after Iteration 4
+# Context: playable UI, after Iteration 5
 
 Branch `fedecasta-ai/milestone-4-playable-ui` (do not push).
 
@@ -7,7 +7,8 @@ Branch `fedecasta-ai/milestone-4-playable-ui` (do not push).
 - Engine, players, storage, service and the three HTTP routes are complete (specs 01–04).
 - UI: `/` is the new-game page (create, continue, rules dialog). `/game/[id]` loads a game, shows
   its table and load errors, and lets the player place cards, with retries and recovery. The 201
-  and 200 updates are shown without replay, and there are no scores or game-over screen yet.
+  and 200 updates replay event by event with the pile-by-pile battle. A side panel shows the pile
+  result and the totals. There is no `Planilla` dialog or game-over screen yet.
 - Test setup: `pnpm test` runs two Vitest projects, `unit` (node, `tests/unit/**/*.test.ts`) and
   `ui` (jsdom, `tests/ui/**/*.test.{ts,tsx}`, setup `tests/ui/setup.ts`). One project:
   `pnpm vitest run --project ui`.
@@ -24,7 +25,7 @@ Branch `fedecasta-ai/milestone-4-playable-ui` (do not push).
 | `app/_client/slot.ts` | `Slot`, `SLOT_KEY`, `browserStorage`, `readSlot`, `writeSlot`, `removeSlot` |
 | `app/_client/ids.ts` | `newRequestId` |
 | `app/_client/cards.ts` | `cardLabel` |
-| `app/_client/copy.ts` | `COPY`: `suitName`, `cardName`, `close`, `newGame.*`, `rules.*` |
+| `app/_client/copy.ts` | `COPY`: `suitName`, `cardName`, `close`, `newGame.*`, `game.*`, `rules.*` |
 | `app/_client/deps.tsx` | `ClientDeps`, `ClientDepsProvider`, `WithClientDeps`, `useClientDeps` |
 | `app/_client/kept-update.ts` | `keepUpdate`, `takeKeptUpdate` |
 | `app/_client/dialog.tsx` (+ css) | `Dialog`, native modal with title and `Cerrar` |
@@ -35,7 +36,9 @@ Branch `fedecasta-ai/milestone-4-playable-ui` (do not push).
 | `app/_client/load-game.ts` | `loadGame`, `readGame` (no React) |
 | `app/_client/send-move.ts` | `sendMove`, `RETRY_DELAYS_MS` (no React) |
 | `app/_client/notice.tsx` (+ css) | `Notice` (`role="alert"`) |
-| `app/_client/table-model.ts` | `TableModel`, `tableFromView`, `rowOrder` |
+| `app/_client/table-model.ts` | `TableModel`, `tableFromView`, `emptyTable`, `rowOrder` |
+| `app/_client/replay.ts` | `HOLD_MS`, `replayStart`, `applyEvent`, `playStep` (no React) |
+| `app/_client/side-panel.tsx` (+ css) | `SidePanel`: pile result, and totals from 768 px |
 | `app/_client/battlefield.tsx` (+ css) | `Battlefield` grid |
 | `app/_client/{hand,pawn,card-face,status-line}.tsx` (+ css), `suit-icon.tsx` | `Hand`, `Pawn`, `initialOf`, `CardFace`, `StatusLine`, `SuitIcon` |
 | `app/game/[id]/page.tsx` | Renders `GamePage` |
@@ -50,6 +53,7 @@ Branch `fedecasta-ai/milestone-4-playable-ui` (do not push).
 | `tests/ui/support/games.ts` | `startGame(api, rounds, aiCount)`, `makeUpdate`, `seatsNamed` |
 | `tests/ui/{game-load,battlefield}.test.tsx`, `game-state.test.ts` | VC-506 to 512, 520, 524, 528 |
 | `tests/ui/moves.test.tsx` | VC-508 (move), 513 to 516, 518, 519, 528 (after a move) |
+| `tests/ui/replay.test.tsx` | VC-502 (replay), 515 (replay), 521, 522, 523 |
 | `tests/ui/smoke.test.tsx` | Create, read, move through `api.ts`; TSX and user-event in jsdom |
 | `tests/ui/static-rules.test.ts` | No `app/api` import from the UI; dependencies (node environment) |
 
@@ -107,14 +111,16 @@ inProcessApi(): { fetch, service, calls: RecordedCall[], failNext(...failures) }
 // game-state.ts
 type LoadState = { kind: 'loading' | 'ready' | 'no-access' | 'failed' } | { kind: 'lost'; status: 401|404|410 }
 interface PendingMove { body: MoveRequest; card: Card; stage: 'sending' | 'failed' | 'reading' }
-interface GameState { load; update; table; roundPoints /* round -> points by seat */;
+interface Replay { next: number; card: Card | null; hold: number } // next event, sent card, ms
+interface GameState { load; update; table; replay: Replay | null; roundPoints /* round -> by seat */;
   selected: Card | null; move: PendingMove | null; notice: { kind: 'advanced' | 'rejected' } | null }
 type UpdateSource = { source: 'create' | 'load' | 'conflict' | 'recovery' } | { source: 'move'; card: Card }
 type GameAction = { type: 'loading' | 'no-access' | 'load-failed' } | { type: 'lost'; status }
-  | ({ type: 'adopt'; update } & UpdateSource)  // view at once; ends the move, clears selection
+  | ({ type: 'adopt'; update } & UpdateSource)  // create/move replay, others show the view
+  | { type: 'replay-advance' }                  // the current hold has passed
   | { type: 'select'; card } | { type: 'send'; body; card }
   | { type: 'send-failed' | 'resend' | 'move-rejected' | 'notice-expired' }
-canAct(state): boolean          // ready, no move, legalMoves not empty
+canAct(state): boolean          // ready, no move, no replay, legalMoves not empty
 legalPiles(update, card): number[]
 
 // load-game.ts — 401/404/410 remove the own slot
@@ -129,8 +135,15 @@ sendMove(deps, gameId, seatToken, body, { delays, stopped }): Promise<MoveOutcom
 interface Cell { count: number; faces: Card[] | null }  // null = face down
 interface TableSeat { seat; name; handCount; cells: Cell[] /* by pile */ }
 interface TableModel { round; rounds; cardsPerPlayer; pileCount; dealer; toAct; player;
-  trumps: (Suit | null)[] /* by pile */; seats: TableSeat[] /* by seat */; hand; scores }
+  trumps: (Suit | null)[] /* by pile */; seats: TableSeat[] /* by seat */; hand; scores /* by seat */;
+  winners: (number | null)[][] /* [pile][position] */; battle: Battle | null /* pile, leader, leadSuit */;
+  result: PileOutcome | null /* Battle & points */ }
 
+// replay.ts
+applyEvent(table, event, { view, card }): TableModel   // pure
+playStep(table, events, from, context): { table, next, hold } // hold 0: ended, table = view
+
+<SidePanel table={TableModel} />
 <Battlefield table={TableModel} placing={{ piles: number[] /* from 1 */, onPlace(pile) }} />
 <Hand cards selected disabled onPress(card) />
 <StatusLine text />   <Notice text />
@@ -143,6 +156,17 @@ the slot changes. `send` runs `sendMove` and dispatches the outcome; `recover` r
 rejected move and adopts with source `recovery`. `Reintentar` on a failed load re-runs the load
 effect (`attempt`), or `recover` while `move.stage === 'reading'`. The notice expires after 4 s
 (`NOTICE_MS`).
+
+Replay: `adopt` applies the first events at once; an effect dispatches `replay-advance` after
+`replay.hold` ms. The replay has ended when `state.replay === null` (the table is then
+`tableFromView(update.view)`). `table.scores` are the shown totals, growing per pile;
+`roundPoints` gets a round when its `round-completed` is shown. `table.toAct` is `null` while
+replaying. `update.view` is already the final one during a replay.
+
+In tests each hold needs its own `act`: one long timer advance moves only one step
+(`replayed()` in `moves.test.tsx`).
+
+From 768 px the page is a two-column grid with `SidePanel` in the second column.
 
 ## Styles
 

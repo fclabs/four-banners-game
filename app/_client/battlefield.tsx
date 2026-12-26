@@ -6,7 +6,16 @@ import { Pawn } from './pawn';
 import { SuitIcon } from './suit-icon';
 import { type Cell, rowOrder, type TableModel, type TableSeat } from './table-model';
 
-function PileCell({ cell }: { cell: Cell }) {
+/** `winners` is by position: who won each, as far as the pile is resolved. */
+function PileCell({
+  cell,
+  winners,
+  seat,
+}: {
+  cell: Cell;
+  winners: readonly (number | null)[];
+  seat: TableSeat;
+}) {
   if (cell.count === 0) {
     return <div className={styles.empty} role="img" aria-label={COPY.game.emptyCell} />;
   }
@@ -19,18 +28,31 @@ function PileCell({ cell }: { cell: Cell }) {
   }
   return (
     <ol className={styles.faces}>
-      {cell.faces.map((card, index) => (
-        <li
-          key={card}
-          className={styles.face}
-          aria-label={COPY.game.placed(index + 1, cardLabel(card).name)}
-        >
-          <span className={styles.position} aria-hidden="true">
-            {index + 1}
-          </span>
-          <CardFace card={card} />
-        </li>
-      ))}
+      {cell.faces.map((card, index) => {
+        const won = winners[index] === seat.seat;
+        const { name } = cardLabel(card);
+        return (
+          <li
+            key={card}
+            className={styles.face}
+            aria-label={
+              won
+                ? COPY.game.placedWon(index + 1, name, seat.name)
+                : COPY.game.placed(index + 1, name)
+            }
+          >
+            <span className={styles.position} aria-hidden="true">
+              {index + 1}
+            </span>
+            <CardFace card={card} />
+            {won && (
+              <span className={styles.winner} aria-hidden="true">
+                <Pawn seat={seat.seat} name={seat.name} />
+              </span>
+            )}
+          </li>
+        );
+      })}
     </ol>
   );
 }
@@ -68,7 +90,7 @@ function SeatRow({
       </th>
       {seat.cells.map((cell, pile) => (
         <td key={pile} className={styles.cell}>
-          <PileCell cell={cell} />
+          <PileCell cell={cell} winners={table.winners[pile] ?? []} seat={seat} />
           {placing?.piles.includes(pile + 1) === true && (
             <button
               type="button"

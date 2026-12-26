@@ -38,6 +38,10 @@ const retry = () => screen.queryByRole('button', { name: 'Reintentar' });
 const posts = (api: InProcessApi) => api.calls.filter(({ method }) => method === 'POST');
 const gets = (api: InProcessApi) => api.calls.filter(({ method }) => method === 'GET');
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+/** Lets the rivals' placements replay: one hold per `act`, so each next timer gets set. */
+async function replayed() {
+  for (let step = 0; step < 12; step += 1) await wait(600);
+}
 const allDisabled = () => hand().every((button) => button.disabled);
 
 const ADVANCED = 'La partida avanzó. Elegí de nuevo.';
@@ -131,6 +135,7 @@ describe('VC-514: one press, one move', () => {
       clientRequestId: expect.stringMatching(/^[0-9a-f-]{36}$/),
     });
     expect(hand()).toHaveLength(update.view.hand.length - 1);
+    await replayed();
     expect(status()).toBe('Tu turno: elegí una carta');
     expect(places()).toEqual([]);
   });
@@ -195,6 +200,7 @@ describe('VC-516: transport failures', () => {
     expect(posts(api)).toHaveLength(6);
     expect(new Set(posts(api).map(({ init }) => init.body)).size).toBe(1);
     expect(retry()).toBeNull();
+    await replayed();
     expect(allDisabled()).toBe(false);
   });
 
@@ -349,6 +355,7 @@ describe('VC-528: leaving after a move', () => {
   it('reads once and shows the same view', async () => {
     const { api, gameId, update, container, unmount } = await open();
     await playFirst(update);
+    await replayed();
     const shown = container.innerHTML;
     unmount();
 

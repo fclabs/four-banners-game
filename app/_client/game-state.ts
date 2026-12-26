@@ -1,7 +1,8 @@
-// The state of the game page: how the load went, the adopted update, the table it shows, the points
-// of each completed round, the selected card, the move in flight and the notice.
+// The state of the game page: how the load went, the adopted update, the table it shows, its replay,
+// the points of each completed round, the selected card, the move in flight and the notice.
 import type { Card, GameEvent, PlayerUpdate } from '@/src/domain/types';
 import type { MoveRequest } from './api-types';
+import { playStep, replayStart } from './replay';
 import { tableFromView, type TableModel } from './table-model';
 
 /** A status after which the game cannot be played from this browser (FR-508). */
@@ -44,11 +45,22 @@ export interface Notice {
   kind: 'advanced' | 'rejected';
 }
 
+/** The adopted update's events being shown; `null` once its view is on the table. */
+export interface Replay {
+  /** Index of the first event not yet shown. */
+  next: number;
+  /** The card of the move the update answers, for the player's `card-placed`. */
+  card: Card | null;
+  /** How long the table stays as it is, in ms. */
+  hold: number;
+}
+
 export interface GameState {
   load: LoadState;
   /** The newest update accepted. */
   update: PlayerUpdate | null;
   table: TableModel | null;
+  replay: Replay | null;
   roundPoints: RoundPoints;
   selected: Card | null;
   move: PendingMove | null;
@@ -60,7 +72,7 @@ export type GameAction =
   | { type: 'no-access' }
   | { type: 'lost'; status: LostStatus }
   | { type: 'load-failed' }
-  /** Shows the update's view at once, without replay. */
+  /** A `create` or `move` update is replayed; the others show their view at once. */
   | ({ type: 'adopt'; update: PlayerUpdate } & UpdateSource)
   /** Selects the card, or deselects it when it is the selected one. */
   | { type: 'select'; card: Card }
@@ -68,12 +80,15 @@ export type GameAction =
   | { type: 'send-failed' }
   | { type: 'resend' }
   | { type: 'move-rejected' }
-  | { type: 'notice-expired' };
+  | { type: 'notice-expired' }
+  /** The hold of the replay has passed. */
+  | { type: 'replay-advance' };
 
 export const initialGameState: GameState = {
   load: { kind: 'loading' },
   update: null,
   table: null,
+  replay: null,
   roundPoints: {},
   selected: null,
   move: null,
@@ -81,8 +96,13 @@ export const initialGameState: GameState = {
 };
 
 /** Whether the player may select a card and place it (FR-515, FR-517). */
-export function canAct({ load, update, move }: GameState): boolean {
-  return load.kind === 'ready' && move === null && (update?.legalMoves.length ?? 0) > 0;
+export function canAct({ load, update, move, replay }: GameState): boolean {
+  return (
+    load.kind === 'ready' &&
+    move === null &&
+    replay === null &&
+    (update?.legalMoves.length ?? 0) > 0
+  );
 }
 
 /** The piles, from 1, where the card may be placed. */
@@ -103,6 +123,19 @@ export function recordRounds(points: RoundPoints, events: readonly GameEvent[]):
   return next;
 }
 
+/**
+ * Shows the next events, up to one that holds the table. With none left to hold, the replay ends
+ * and the view is shown (FR-525). A round's points are recorded when its event is shown (FR-526).
+ */
+function play(state: GameState, table: TableModel, next: number, card: Card | null): GameState {
+  const { events, view } = state.update!;
+  const step = playStep(table, events, next, { view, card });
+  const roundPoints = recordRounds(state.roundPoints, events.slice(next, step.next));
+  if (step.hold === 0) return { ...state, roundPoints, table: tableFromView(view), replay: null };
+  const replay = { next: step.next, card, hold: step.hold };
+  return { ...state, roundPoints, table: step.table, replay };
+}
+
 export function gameReducer(state: GameState, action: GameAction): GameState {
   switch (action.type) {
     case 'loading':
@@ -121,11 +154,13 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           ? state
           : { ...state, load: { kind: 'ready' }, selected: null, move: null };
       }
-      return {
+      // The same answer again must not restart its replay.
+      if (state.replay !== null && update.version === state.update?.version) return state;
+      const adopted: GameState = {
+        ...state,
         load: { kind: 'ready' },
         update,
-        table: tableFromView(update.view),
-        roundPoints: recordRounds(state.roundPoints, update.events),
+        replay: null,
         selected: null,
         move: null,
         notice:
@@ -134,6 +169,15 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
             : action.source === 'recovery'
               ? { kind: 'rejected' }
               : null,
+      };
+      if (action.source === 'create' || action.source === 'move') {
+        const card = action.source === 'move' ? action.card : null;
+        return play(adopted, replayStart(state.table, update.view), 0, card);
+      }
+      return {
+        ...adopted,
+        table: tableFromView(update.view),
+        roundPoints: recordRounds(state.roundPoints, update.events),
       };
     }
     case 'select':
@@ -153,5 +197,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return withStage(state, 'reading');
     case 'notice-expired':
       return { ...state, notice: null };
+    case 'replay-advance':
+      return state.replay === null
+        ? state
+        : play(state, state.table!, state.replay.next, state.replay.card);
   }
 }

@@ -1,0 +1,40 @@
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.box {
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 0.875rem;
+}
+
+.box p {
+  margin: 0;
+}
+
+.title {
+  margin: 0 0 4px;
+  font-size: 0.875rem;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.totals {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .totals {
+    display: block;
+  }
+}
