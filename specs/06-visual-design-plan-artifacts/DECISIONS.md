@@ -19,3 +19,9 @@ layout shift, and nothing can be covered. They wrap under the status when there 
 
 `outline: 2px solid var(--leader)` with an inset `--leader-edge` line, on the banner and cells: a
 real border would add height and shift the table.
+
+## D-005 (Iteration 4): wide card sizes start at 1024 px, not 768 px
+
+At 768 px the side panel and the 190 px name column leave six piles about 48 px each, so the wider
+gap and pawn clipped a `10` with its pawn. The compact sizes apply below 1024 px. The other
+desktop rules (names, side panel) stay at 768 px.

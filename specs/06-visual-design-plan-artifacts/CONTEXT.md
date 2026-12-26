@@ -1,4 +1,4 @@
-# Context: visual design (milestone 5), after Iteration 3
+# Context: visual design (milestone 5), after Iteration 4
 
 Branch `fedecasta-ai/milestone-5-visual-design` (do not push). Base state of the UI (file map,
 interfaces, replay, test support): `specs/05-ui-plan-artifacts/CONTEXT.md`, still valid except as
@@ -10,8 +10,9 @@ noted here.
 - The card-game look is on every surface and the desktop table fits 1280 × 800.
 - The resolving pile is outlined, the leader's cell says `Sale`, each pile has a 3 s bar, and
   placements slide, rivals' cards flip and pawns pop. Off under reduced motion.
-- Next: browser checks and docs (Iteration 4).
-- `typecheck`, `lint`, `test` (862), `build` green on Node 24
+- All four iterations are done: browser criteria observed in headless Chrome, docs updated.
+  Next: final verification.
+- `typecheck`, `lint`, `test` (862), `build`, `test:restart`, `test:sim` green on Node 24
   (`npx -y -p node@24 -c '<cmd>'`).
 
 ## Added or changed
@@ -89,6 +90,9 @@ into data attributes, which the CSS selects; the jsdom tests query them (`battle
 | Slide | `.back` / `.face[data-entering]` | `slide-in` 250 ms | each 600 ms placement step |
 | Flip | `.face[data-flipping]` (rivals) | `flip-up` 350 ms | start of a pile's hold |
 | Pop | `.winner[data-popping]` | `pop-in` 250 ms after 350 ms | same |
+
+Card sizes in a cell: compact below 1024 px (six piles leave about 46 px per card at 390 and 768),
+wider from 1024 px.
 
 In a browser, `document.getAnimations()` polled per frame lists names and timings; emulate
 `prefers-reduced-motion` with DevTools `Emulation.setEmulatedMedia`.

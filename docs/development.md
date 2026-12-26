@@ -82,7 +82,7 @@ seed. Successful cleanup runs log nothing.
 
 | Path                  | Contents                                                       |
 | --------------------- | -------------------------------------------------------------- |
-| `app/`                | Next.js App Router pages and `globals.css` (colour tokens)     |
+| `app/`                | Next.js App Router pages, `globals.css` (tokens) and `fonts/`  |
 | `app/_client/`        | The [user interface](#user-interface)                          |
 | `app/api/`            | [HTTP API](api.md): routes; checks, errors and logs in `_lib/` |
 | `instrumentation.ts`  | Server startup: schedules the deletion of old games            |
@@ -185,6 +185,7 @@ Everything is in `app/_client/`. The files in `app/` only render its page compon
 | `new-game-page.tsx`, `game-page.tsx`                   | The two pages                                                         |
 | `game-state.ts`                                        | The reducer: load state, adopted update, shown table, move and replay |
 | `table-model.ts`, `replay.ts`                          | What the table shows, and how each event changes it                   |
+| `theme.ts`, `theme-toggle.tsx`                         | The saved theme and its `Claro / Oscuro / Sistema` control            |
 | `load-game.ts`, `send-move.ts`                         | Reading a game, and sending a move with its retries                   |
 | `api.ts`, `api-types.ts`, `shape.ts`                   | The three requests and the checks on their answers                    |
 | `slot.ts`, `kept-update.ts`                            | The remembered game, and the update handed from `/` to the game page  |
@@ -202,8 +203,32 @@ When you change the client:
 - Only types may come from `src/domain` (see [layer rules](#layer-rules)). `app/api/` is off
   limits, its schemas included, so `shape.ts` checks answers by hand. It checks the fields of an
   update and their kinds, not card codes, event contents or the inside of the piles.
-- Buttons and links get their 44 px minimum size and focus outline from `globals.css`.
+- Buttons and links get their 44 px minimum size and focus outline from `globals.css`. Give each
+  one a level: `primary` (filled), `secondary` (outlined) or `tertiary` (text). Hand cards and
+  `Colocar acá` cells have their own style.
+- Lay out with CSS only: no `matchMedia`, `innerWidth` or `resize`, and the same DOM at every
+  width.
 - Use `Dialog` for dialogs: it names the dialog and returns the focus to the button that opened it.
+
+### Colours, theme and fonts
+
+`app/globals.css` defines the colour tokens (`--bg`, `--surface`, `--text`, `--accent`, `--felt`,
+`--card-face`, `--leader`, the pawn colours `--pawn-0` to `--pawn-5` and so on; see the
+[UI design](ui-design.md#2-visual-language)). Components use tokens, not colour values. The dark
+palette is written twice, once for a dark system and once for a forced dark theme: keep the two
+blocks equal. Card faces stay light in both themes, so anything written in `--card-red` or
+`--card-black` needs a `--card-face` background. On the felt, set `--focus-ring: var(--card-face)`.
+`tests/ui/design-tokens.test.ts` checks the contrast of each pair of colours in every palette.
+
+The player chooses `Claro`, `Oscuro` or `Sistema` (the default, which follows the operating
+system). The choice is kept in `localStorage` under `four-banners:theme` (`light`, `dark` or
+`system`), apart from the remembered game. `light` and `dark` set `data-theme` on `<html>`; a small
+inline script in `app/layout.tsx` does it before the first paint. If the storage cannot be written,
+the choice lasts until the page is reloaded.
+
+Headings and card ranks use Playfair Display 700 and everything else Inter. Both are latin subsets
+in `app/fonts/`, loaded with `next/font/local`, so the page asks nothing of another origin. Tests
+that import `app/layout` must mock `next/font/local`.
 
 ### Replay
 
@@ -214,6 +239,23 @@ read again (a reload, or recovery from a failed move) is shown at once, without 
 
 The shown totals grow pile by pile, while a round gets its row in the score sheet only when the
 round ends. The totals are the server's, not a sum of the rows.
+
+### Motion
+
+Animations exist only during a replay, and change only `transform` and `opacity`. The components
+set data attributes and the CSS Modules animate them:
+
+| What                                   | Selector                      | Animation                             |
+| -------------------------------------- | ----------------------------- | ------------------------------------- |
+| A placed card slides in                | `[data-entering]`             | `slide-in`, 250 ms                    |
+| Rivals' cards flip face up             | `.face[data-flipping]`        | `flip-up`, 350 ms                     |
+| Winners' pawns scale in                | `.winner[data-popping]`       | `pop-in`, 250 ms after a 350 ms delay |
+| The bar with the time left of the pile | `.bar` (in `side-panel`)      | `drain`, 3 s, like the pile's hold    |
+
+The resolving pile's outline and the `Sale` mark do not move. With `prefers-reduced-motion: reduce`
+nothing moves and the bar is hidden; the holds do not change. A new animation needs its
+`animation: none` under that query in the same file: `tests/ui/motion-styles.test.ts` checks it.
+To watch the timings in a browser, list `document.getAnimations()` during a battle.
 
 ### The remembered game
 
@@ -285,18 +327,38 @@ localStorage.setItem('four-banners:game', '<the printed value>');
 location.href = '/game/<game id>';
 ```
 
-The layout must have no horizontal scroll, and no button or link under 44 × 44 px, at 390 × 844 and
-1280 × 800, with a 40-character name, on every screen. The widest tables are round 10 against 3
-rivals (6 piles, 12 cards) and round 6 against 5 (6 players).
+Check both themes (the toggle, or the DevTools emulation of `prefers-color-scheme`):
+
+- At 390 × 844, 768 × 1024 and 1280 × 800, with a 40-character name, on every screen: no horizontal
+  scroll, and no button or link under 44 × 44 px.
+- At 1280 × 800 the table does not scroll vertically, at any moment of a game. The largest rounds
+  are round 10 against 1 to 3 rivals, 7 against 4 and 6 against 5. Little height is left with 4
+  rivals, so measure again after adding anything to the table or above it.
+
+### Sizes
+
+The two font files must stay within 200 KB together, and the gzipped JavaScript should not grow
+without a reason (about 196 KB today). After `pnpm build`:
+
+```sh
+wc -c .next/static/media/*.woff2
+find .next/static/chunks -name '*.js' -exec sh -c 'gzip -9 -c "$1" | wc -c' _ {} \; |
+  awk '{ total += $1 } END { print total }'
+```
+
+To compare with another commit, build it in a separate checkout (`git worktree add`) and run the
+same command there.
 
 ### Limits of the user interface
 
 - One game per browser is remembered. Losing `localStorage` loses access to it.
-- Light theme and system fonts only, with no animation.
-- A long name is cut short in a table row and in the score sheet's headings.
-- The table can scroll vertically.
-- There are no end-to-end browser tests. The layout and keyboard use have been checked by hand in
-  Chrome only.
+- A long name is cut short in a table row and in the score sheet's headings; on a narrow screen
+  with many players, a heading can break inside a name.
+- The table can scroll vertically below 1280 × 800, as on phones in late rounds.
+- The replay cannot be skipped or sped up, and there is no sound.
+- The rules dialog opens scrolled to its `Cerrar` button when the rules do not fit the screen.
+- There are no end-to-end browser tests. Layout, themes, motion and keyboard use have been checked
+  in Chrome only, and not on real phones.
 
 ## Changing storage and game code
 

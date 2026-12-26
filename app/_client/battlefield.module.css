@@ -141,7 +141,8 @@
   border: 1px solid var(--card-black);
   border-radius: 6px;
   background: var(--card-face);
-  font-size: 0.8125rem;
+  /* Small enough for a 10 with its position and a pawn in one of six piles on a phone. */
+  font-size: 0.75rem;
   line-height: 1;
 }
 
@@ -157,7 +158,7 @@
 /* Outlined in the card's black, so that a light pawn keeps its shape on the card in dark. */
 .winner > span {
   border-color: var(--card-black);
-  width: 15px;
+  width: 14px;
   height: 17px;
   font-size: 0.5625rem;
   line-height: 1;
@@ -281,19 +282,6 @@
     font-size: 0.6875rem;
   }
 
-  .face {
-    gap: 6px;
-  }
-
-  .position {
-    font-size: 0.6875rem;
-  }
-
-  .winner > span {
-    width: 18px;
-    font-size: 0.625rem;
-  }
-
   .corner {
     width: 190px;
   }
@@ -311,5 +299,22 @@
     text-align: left;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+}
+
+/* Wider cards only where six piles beside the side panel still have room for them. */
+@media (min-width: 1024px) {
+  .face {
+    gap: 6px;
+    font-size: 0.8125rem;
+  }
+
+  .position {
+    font-size: 0.6875rem;
+  }
+
+  .winner > span {
+    width: 18px;
+    font-size: 0.625rem;
   }
 }
