@@ -27,7 +27,7 @@ npx -y -p node@24 -c 'pnpm install --frozen-lockfile'
 | `pnpm lint`         | ESLint with zero warnings allowed, then the Prettier check      |
 | `pnpm format`       | Rewrite files with Prettier                                     |
 | `pnpm test`         | Unit tests (`tests/unit/`) and UI tests (`tests/ui/`)           |
-| `pnpm test:sim`     | Simulation tests: `tests/sim/**/*.test.ts` (under two minutes)  |
+| `pnpm test:sim`     | Simulation tests: `tests/sim/**/*.test.ts` (a few minutes)      |
 | `pnpm test:restart` | Restart test: `tests/restart/**/*.test.ts` (after `pnpm build`) |
 | `pnpm simulate`     | Play games between strategies ([players](players.md))           |
 | `pnpm eval`         | Compare two strategies ([players](players.md))                  |
@@ -127,7 +127,7 @@ The script expects `linux/amd64`. For a native build on another machine, set
 | `scripts/`            | Simulator, strategy evaluation and the UI layout fixture       |
 | `tests/unit/`         | Unit tests                                                     |
 | `tests/ui/`           | UI tests, in jsdom                                             |
-| `tests/sim/`          | Simulation tests: whole games, and the default AI's strength   |
+| `tests/sim/`          | Simulation tests: whole games, and the heuristic's strength    |
 | `tests/restart/`      | The built server survives being killed                         |
 | `tests/support/`      | Helpers shared by tests                                        |
 | `tools/eslint-rules/` | Local ESLint rules                                             |

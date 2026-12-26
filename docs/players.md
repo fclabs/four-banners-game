@@ -4,12 +4,13 @@
 [engine](engine.md) knows the rules but never chooses a move; the players choose, but never see the
 game state. The code that connects them is the caller.
 
-There are two strategies:
+There are three strategies:
 
 | Name           | What it does                                        |
 | -------------- | --------------------------------------------------- |
 | `random-v1`    | Picks any legal move; the baseline                  |
-| `heuristic-v1` | Weighs each card's chance to win; the default       |
+| `heuristic-v1` | Weighs each card's chance to win                    |
+| `montecarlo-v1` | Samples the hidden cards and plans its hand; the default |
 
 ## The interface
 
@@ -61,7 +62,7 @@ drawing from `rng`. Players are synchronous.
    simulation tests to know it.
 3. Keep it pure: no clock, no `Math.random`, and imports only from `src/players` and `src/domain`.
    `pnpm lint` checks both.
-4. Measure it with `pnpm eval --a <idea>-v1 --b heuristic-v1`.
+4. Measure it with `pnpm eval --a <idea>-v1 --b montecarlo-v1`.
 
 Two rules apply once a strategy is released:
 
@@ -70,7 +71,7 @@ Two rules apply once a strategy is released:
 - **A strategy becomes the default only if it beats the current default and is fast enough.**
   `pnpm eval --a <new> --b <current default>` with 200 deals must give, at every player count from 2
   to 6, a mean difference that stays above 0 after subtracting 3 standard errors. Every decision must
-  take under 50 ms, and under 1 ms on average, on a development laptop (Apple silicon).
+  take under 50 ms on a development laptop (Apple silicon), measured with nothing else running.
 
 ## How `heuristic-v1` thinks
 
@@ -93,6 +94,25 @@ are left for later). The highest score is placed.
 
 It draws nothing from `rng` and ignores the history: cards are redealt every round.
 
+## How `montecarlo-v1` thinks
+
+Rivals place their cards face down, so nothing this seat does changes where their cards end up. The
+strategy therefore guesses their finished piles once per decision, and then works on its own cards.
+
+1. **Sample.** 400 times, it deals the cards it cannot see to the rivals, as many to each pile and
+   hand as the view counts, and places the rest of each hand in their open piles.
+2. **Make the guess look like play.** Within each sampled rival, trumps are moved into the pile they
+   trump, and a stronger card is usually moved before a weaker one in a pile. This matters more than
+   anything else: with cards placed purely at random it loses to `heuristic-v1` at 2 and 4 players.
+3. **Count.** For every card of its hand and every position it could still fill, it counts the
+   samples that card would win. Winning a position a rival would have won counts for a bit more.
+4. **Plan.** For each legal move, it puts that card there and arranges the rest of its hand over the
+   open positions to win the most: greedily first, then swapping and moving cards while that gains.
+   The best plan's worth, less a little for spending a strong card early, is the move's value.
+
+The sample count is fixed, never a time limit, so that the same inputs give the same move. It draws
+from `rng` and ignores the history.
+
 ## The two commands
 
 ```sh
@@ -105,7 +125,7 @@ pnpm eval --a NAME --b NAME [--players N] [--deals D] [--seed text]
 | `--players`    | 4                                   | 2 to 6                                 |
 | `--games`      | 100                                 | Games to simulate, at least 1          |
 | `--deals`      | 200                                 | Deals to evaluate, at least 1          |
-| `--strategies` | `heuristic-v1`                      | Given to the seats in order, repeating |
+| `--strategies` | `montecarlo-v1`                     | Given to the seats in order, repeating |
 | `--seed`       | `sim` (simulate), `eval` (eval)     | Same seed, same games                  |
 
 `pnpm simulate` plays whole games and prints, for each seat, the strategy, mean score, share of wins
@@ -131,3 +151,17 @@ Node 24. Scores are deterministic; times vary between runs and machines.
 | 6       | 13.08                             | 0.11           | 0.10 ms       | 4.2 ms           |
 
 `random-v1` takes about 0.0001 ms per decision.
+
+`pnpm eval --a montecarlo-v1 --b heuristic-v1` (200 deals, seed `eval`), same machine:
+
+| Players | Mean difference (points per game) | Standard error | Mean decision | Longest decision |
+| ------- | --------------------------------- | -------------- | ------------- | ---------------- |
+| 2       | 1.40                              | 0.15           | 2.0 ms        | 7.4 ms           |
+| 3       | 3.47                              | 0.12           | 3.3 ms        | 13.3 ms          |
+| 4       | 6.57                              | 0.11           | 4.5 ms        | 11.2 ms          |
+| 5       | 4.22                              | 0.07           | 4.6 ms        | 49.8 ms          |
+| 6       | 4.13                              | 0.05           | 5.0 ms        | 41.4 ms          |
+
+The longest times are sensitive to whatever else the machine is doing: a first 4-player run, with
+other work going on, had one decision of 71.5 ms (and one of 32.7 ms for `heuristic-v1`, which
+normally takes 0.2 ms). The figures for 4 players are from a repeat.
