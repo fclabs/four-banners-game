@@ -96,9 +96,9 @@ export function parseEvalArgs(argv: readonly string[]) {
 }
 
 /** Runs a command: a usage problem becomes one line on stderr and exit code 1. */
-export function runCommand(command: (argv: string[]) => void): void {
+export async function runCommand(command: (argv: string[]) => void | Promise<void>): Promise<void> {
   try {
-    command(process.argv.slice(2));
+    await command(process.argv.slice(2));
   } catch (error) {
     if (!(error instanceof UsageError)) {
       throw error;

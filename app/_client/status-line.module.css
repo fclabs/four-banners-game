@@ -1,0 +1,8 @@
+.status {
+  min-height: 2.4em;
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--highlight);
+  text-align: center;
+}

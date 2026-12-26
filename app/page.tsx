@@ -1,7 +1,5 @@
+import { NewGamePage } from './_client/new-game-page';
+
 export default function HomePage() {
-  return (
-    <main>
-      <h1>Four Banners</h1>
-    </main>
-  );
+  return <NewGamePage />;
 }

@@ -1,0 +1,109 @@
+/* Light theme tokens and pawn colours of docs/ui-design.md §2. Components use CSS Modules. */
+:root {
+  color-scheme: light;
+
+  --bg: #f4f1ea;
+  --surface: #ffffff;
+  --text: #1c1c1c;
+  --muted: #5a574f;
+  --accent: #1f6f4a;
+  --felt: #2e7d4f;
+  --felt-edge: #14452c;
+  --highlight: #ffe9a8;
+  --leader: #ffc928;
+  --card-face: #fffdf8;
+  --card-back: #1f4e8c;
+  --card-red: #c62828;
+  --card-black: #1c1c1c;
+
+  --accent-text: #ffffff;
+  --border: #7a7468;
+  --danger: #b3261e;
+  --disabled-bg: #dedad0;
+  --disabled-text: #5a574f;
+
+  /* By seat: 0 is the player, 1 to 5 the AIs. */
+  --pawn-0: #f2b705;
+  --pawn-1: #3d7be0;
+  --pawn-2: #d9480f;
+  --pawn-3: #f4f1ea;
+  --pawn-4: #8e4ec6;
+  --pawn-5: #1c1c1c;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  line-height: 1.4;
+}
+
+button,
+input,
+select {
+  min-height: 44px;
+  font: inherit;
+}
+
+input,
+select {
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+button,
+a {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+button {
+  padding: 0 14px;
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.primary {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+button:disabled {
+  border-color: var(--border);
+  background: var(--disabled-bg);
+  color: var(--disabled-text);
+  cursor: not-allowed;
+}
+
+a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  color: var(--text);
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}

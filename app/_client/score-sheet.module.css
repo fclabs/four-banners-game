@@ -1,0 +1,33 @@
+.sheet {
+  width: 100%;
+  margin-bottom: 8px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.sheet th,
+.sheet td {
+  padding: 4px 2px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: bottom;
+}
+
+/* Wide enough that its heading and `Total` stay whole. */
+.round {
+  width: 3.25rem;
+}
+
+/* A long name in a narrow column would push the scores off the screen. */
+.name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.sheet tfoot {
+  font-weight: 700;
+}
