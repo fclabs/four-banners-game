@@ -24,10 +24,12 @@ export function ScoreSheet({ names, rounds, totals }: ScoreSheetProps) {
     <table className={styles.sheet} aria-label={COPY.sheet.title}>
       <thead>
         <tr>
-          <th scope="col">{COPY.sheet.round}</th>
+          <th scope="col" className={styles.round}>
+            {COPY.sheet.round}
+          </th>
           {names.map((name, seat) => (
             <th key={seat} scope="col">
-              {name}
+              <span className={styles.name}>{name}</span>
             </th>
           ))}
         </tr>

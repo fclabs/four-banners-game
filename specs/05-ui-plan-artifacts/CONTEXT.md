@@ -1,4 +1,4 @@
-# Context: playable UI, after Iteration 6
+# Context: playable UI, after Iteration 7 (last of the plan)
 
 Branch `fedecasta-ai/milestone-4-playable-ui` (do not push).
 
@@ -9,12 +9,14 @@ Branch `fedecasta-ai/milestone-4-playable-ui` (do not push).
   its table and load errors, and lets the player place cards, with retries and recovery. The 201
   and 200 updates replay event by event with the pile-by-pile battle. A side panel shows the pile
   result and the totals, `Planilla` opens the score sheet, and a finished game shows the game-over
-  screen. All behaviour of spec 05 is in; the layout fixture, browser check and docs are left.
+  screen. All behaviour of spec 05 is in, the layout and keyboard use were checked in headless
+  Chrome, and the UI is documented. Only final verification of the spec is left.
 - Test setup: `pnpm test` runs two Vitest projects, `unit` (node, `tests/unit/**/*.test.ts`) and
   `ui` (jsdom, `tests/ui/**/*.test.{ts,tsx}`, setup `tests/ui/setup.ts`). One project:
   `pnpm vitest run --project ui`.
 - Default Node here is 22; run everything as `npx -y -p node@24 -c '<command>'`.
-- `docs/development.md` says nothing about the UI yet (Iteration 7).
+- Docs: `docs/development.md` ("User interface": pages, client structure, replay, storage, retries,
+  tests, layout fixture, limits); `README.md` says how to play.
 
 ## File map (UI)
 
@@ -47,6 +49,8 @@ Branch `fedecasta-ai/milestone-4-playable-ui` (do not push).
 | `app/game/[id]/page.tsx` | Renders `GamePage` |
 | `app/globals.css` | Tokens, base styles of buttons, links, inputs, focus |
 | `app/{page,layout}.tsx` | Render `NewGamePage`; import `globals.css` |
+| `scripts/ui-fixture.ts` | `<round\|end> <rivals> <name>`: plays a game on the file store (`FILE_STORE_DIR`), prints id and slot |
+| `scripts/lib/cli.ts` | `runCommand` (now also awaits an async command), `UsageError` |
 | `tests/ui/setup.ts` | Testing Library `cleanup` and `localStorage.clear()` after each test |
 | `tests/ui/support/in-process-api.ts` | `inProcessApi()`: `fetch` over the real handlers |
 | `tests/ui/support/render.tsx` | `useFakeClock()`, `renderWithDeps()` |

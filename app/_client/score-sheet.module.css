@@ -15,6 +15,19 @@
   vertical-align: bottom;
 }
 
+/* Wide enough that its heading and `Total` stay whole. */
+.round {
+  width: 3.25rem;
+}
+
+/* A long name in a narrow column would push the scores off the screen. */
+.name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
 .sheet tfoot {
   font-weight: 700;
 }

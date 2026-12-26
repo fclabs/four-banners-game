@@ -105,3 +105,17 @@
 - Decision: it shows `table.scores`, not a sum of the recorded rows (BR-501), so it always agrees
   with the side panel.
 - Consequences: during a battle it is ahead of the round rows until the round completes.
+
+## D-018: Score sheet headings cut a long name at three lines (Iteration 7)
+
+- Context: no criterion failed, but in Chrome at 390 px a 40-character name made a heading of up to
+  20 lines of two or three letters, and `Ronda` broke in two.
+- Decision: a fixed 3.25rem first column and a three-line clamp on names. The full name stays in the
+  DOM and on the game-over ranking.
+- Rejected: horizontal scroll in the dialog (NFR-501).
+
+## D-019: The fixture takes positional arguments and lives outside `package.json` (Iteration 7)
+
+- Decision: `pnpm tsx scripts/ui-fixture.ts <round|end> <rivals> <name>`, playing the first legal
+  move until the target round. It always uses the file store, whatever `STORAGE_DRIVER` says.
+- Also: `runCommand` accepts an async command.
