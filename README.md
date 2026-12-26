@@ -42,7 +42,8 @@ Then open <http://localhost:3000>.
    `Continuar partida` brings the game back.
 5. After the last round the final ranking is shown.
 
-Your browser remembers one game at a time: starting another one replaces it.
+Your browser remembers one game at a time: starting another one replaces it. The screen follows
+your system's light or dark theme; `Claro`, `Oscuro` and `Sistema` in the header change it.
 
 ## Run the server
 

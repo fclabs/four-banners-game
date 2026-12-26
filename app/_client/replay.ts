@@ -23,7 +23,8 @@ export interface ReplayContext {
 
 /** The table a replay starts from: the shown one, or an empty one for a new game. */
 export function replayStart(shown: TableModel | null, view: PlayerUpdate['view']): TableModel {
-  return shown === null ? emptyTable(view) : { ...shown, toAct: null, battle: null, result: null };
+  if (shown === null) return emptyTable(view);
+  return { ...shown, toAct: null, entering: null, battle: null, result: null };
 }
 
 function placeCard(table: TableModel, seat: number, pile: number, card: Card | null): TableModel {
@@ -38,15 +39,17 @@ function placeCard(table: TableModel, seat: number, pile: number, card: Card | n
     return { ...row, handCount: row.handCount - 1, cells };
   });
   const hand = own ? table.hand.filter((held) => held !== card) : table.hand;
-  return { ...table, seats, hand };
+  return { ...table, seats, hand, entering: { seat, pile } };
 }
 
 /** The table after one event. The argument is not changed. */
 export function applyEvent(
-  table: TableModel,
+  before: TableModel,
   event: GameEvent,
   { view, card }: ReplayContext,
 ): TableModel {
+  // Only the card of the latest `card-placed` is entering.
+  const table: TableModel = { ...before, entering: null };
   switch (event.type) {
     case 'game-started':
       return emptyTable(view, event.roundSizes.length);

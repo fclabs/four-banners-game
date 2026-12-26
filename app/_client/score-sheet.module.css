@@ -31,3 +31,10 @@
 .sheet tfoot {
   font-weight: 700;
 }
+
+@media (max-width: 767px) {
+  /* Six names share a phone: smaller headings keep most of them on one line. */
+  .sheet thead th {
+    font-size: 0.75rem;
+  }
+}

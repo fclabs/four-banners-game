@@ -1,4 +1,4 @@
-/* Light theme tokens and pawn colours of docs/ui-design.md §2. Components use CSS Modules. */
+/* Design tokens of docs/ui-design.md §2, light and dark. Components use CSS Modules. */
 :root {
   color-scheme: light;
 
@@ -6,29 +6,91 @@
   --surface: #ffffff;
   --text: #1c1c1c;
   --muted: #5a574f;
+  --border: #7a7468;
   --accent: #1f6f4a;
-  --felt: #2e7d4f;
-  --felt-edge: #14452c;
+  --accent-text: #ffffff;
+  --danger: #b3261e;
   --highlight: #ffe9a8;
   --leader: #ffc928;
+  --leader-edge: #5c3d00;
+  --felt: #2e7d4f;
+  --felt-edge: #14452c;
   --card-face: #fffdf8;
   --card-back: #1f4e8c;
+  --shadow: 0 2px 6px rgb(0 0 0 / 28%);
+  --disabled-bg: #dedad0;
+  --disabled-text: #6b675e;
+  --pawn-outline: #1c1c1c;
+
+  /* The card face is light in both themes, so the card colours do not change. */
   --card-red: #c62828;
   --card-black: #1c1c1c;
 
-  --accent-text: #ffffff;
-  --border: #7a7468;
-  --danger: #b3261e;
-  --disabled-bg: #dedad0;
-  --disabled-text: #5a574f;
-
-  /* By seat: 0 is the player, 1 to 5 the AIs. */
+  /* By seat: 0 is the player, 1 to 5 the AIs. The ink is the colour of the initial. */
   --pawn-0: #f2b705;
   --pawn-1: #3d7be0;
   --pawn-2: #d9480f;
   --pawn-3: #f4f1ea;
   --pawn-4: #8e4ec6;
   --pawn-5: #1c1c1c;
+  --pawn-0-ink: #000000;
+  --pawn-1-ink: #000000;
+  --pawn-2-ink: #000000;
+  --pawn-3-ink: #000000;
+  --pawn-4-ink: #ffffff;
+  --pawn-5-ink: #ffffff;
+}
+
+/* Dark palette: follows the system unless the player forced light. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+
+    --bg: #121613;
+    --surface: #1d231f;
+    --text: #ecebe5;
+    --muted: #a8ada6;
+    --border: #7f8a82;
+    --accent: #5fc08c;
+    --accent-text: #0b1f14;
+    --danger: #ff8a80;
+    --highlight: #4a3d12;
+    --leader: #f2b705;
+    --leader-edge: #5c3d00;
+    --felt: #174a30;
+    --felt-edge: #4f9a74;
+    --card-face: #fffdf8;
+    --card-back: #1f4e8c;
+    --shadow: 0 2px 8px rgb(0 0 0 / 70%);
+    --disabled-bg: #2a312c;
+    --disabled-text: #8a918b;
+    --pawn-outline: #fffdf8;
+  }
+}
+
+/* Dark palette: forced by the player. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #121613;
+  --surface: #1d231f;
+  --text: #ecebe5;
+  --muted: #a8ada6;
+  --border: #7f8a82;
+  --accent: #5fc08c;
+  --accent-text: #0b1f14;
+  --danger: #ff8a80;
+  --highlight: #4a3d12;
+  --leader: #f2b705;
+  --leader-edge: #5c3d00;
+  --felt: #174a30;
+  --felt-edge: #4f9a74;
+  --card-face: #fffdf8;
+  --card-back: #1f4e8c;
+  --shadow: 0 2px 8px rgb(0 0 0 / 70%);
+  --disabled-bg: #2a312c;
+  --disabled-text: #8a918b;
+  --pawn-outline: #fffdf8;
 }
 
 *,
@@ -41,13 +103,22 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
+  /* The font variables are set on <html> by next/font (app/layout.tsx). */
   font-family:
+    var(--font-body),
     system-ui,
     -apple-system,
     'Segoe UI',
     Roboto,
     sans-serif;
   line-height: 1.4;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 700;
 }
 
 button,
@@ -82,18 +153,6 @@ button {
   cursor: pointer;
 }
 
-button.primary {
-  background: var(--accent);
-  color: var(--accent-text);
-}
-
-button:disabled {
-  border-color: var(--border);
-  background: var(--disabled-bg);
-  color: var(--disabled-text);
-  cursor: not-allowed;
-}
-
 a {
   display: inline-flex;
   align-items: center;
@@ -103,7 +162,43 @@ a {
   font-weight: 600;
 }
 
+/* Three levels of action, on buttons and links: filled, outlined and text. */
+.primary,
+.secondary {
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.primary {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.secondary {
+  background: var(--surface);
+  color: var(--text);
+}
+
+button.tertiary,
+a.tertiary {
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+button:disabled {
+  border-color: var(--border);
+  background: var(--disabled-bg);
+  color: var(--disabled-text);
+  cursor: not-allowed;
+}
+
 :focus-visible {
-  outline: 3px solid var(--text);
+  /* Surfaces that need another ring, such as the felt, set --focus-ring. */
+  outline: 3px solid var(--focus-ring, var(--accent));
   outline-offset: 2px;
 }

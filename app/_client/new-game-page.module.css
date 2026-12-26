@@ -7,9 +7,9 @@
   padding: 16px;
 }
 
-.page h1 {
-  margin: 0;
-  text-align: center;
+.header {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .form {
@@ -20,17 +20,13 @@
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface);
+  box-shadow: var(--shadow);
 }
 
 .field {
   display: flex;
   flex-direction: column;
   gap: 4px;
-}
-
-.continue {
-  border: 2px solid var(--accent);
-  border-radius: 8px;
 }
 
 .alert {

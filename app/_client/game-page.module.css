@@ -10,12 +10,14 @@
 .header {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px;
 }
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -25,14 +27,33 @@
   font-size: 1rem;
 }
 
+/* The retry button and notices sit beside the status, so they add no height (FR-615). */
+.statusRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.statusRow > [role='status'] {
+  flex: 1 1 12rem;
+}
+
 .message {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
+  width: calc(100% - 16px);
   max-width: 480px;
-  margin-inline: auto;
+  margin: 24px auto;
   padding: 24px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
   text-align: center;
 }
 
@@ -55,6 +76,6 @@
 
   .page > aside {
     grid-column: 2;
-    grid-row: 2 / span 5;
+    grid-row: 2 / span 3;
   }
 }

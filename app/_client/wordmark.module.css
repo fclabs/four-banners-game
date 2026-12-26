@@ -1,0 +1,35 @@
+.band {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  border: 4px solid var(--felt-edge);
+  border-radius: 12px;
+  background: var(--felt);
+  box-shadow: var(--shadow);
+  color: var(--card-face);
+}
+
+.banners {
+  width: 144px;
+  height: 56px;
+}
+
+.pole {
+  stroke: var(--card-face);
+  stroke-linecap: round;
+  stroke-width: 3;
+}
+
+.flag {
+  stroke: var(--card-face);
+  stroke-width: 1.5;
+}
+
+.name {
+  margin: 0;
+  font-size: 2rem;
+  line-height: 1.2;
+  text-align: center;
+}

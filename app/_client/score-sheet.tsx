@@ -62,7 +62,7 @@ export function ScoreSheetDialog(props: ScoreSheetProps) {
   const opener = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <button ref={opener} type="button" onClick={() => setOpen(true)}>
+      <button ref={opener} type="button" className="secondary" onClick={() => setOpen(true)}>
         {COPY.sheet.title}
       </button>
       <Dialog open={open} onClose={() => setOpen(false)} opener={opener} title={COPY.sheet.title}>

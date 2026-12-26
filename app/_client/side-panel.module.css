@@ -11,6 +11,7 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
+  box-shadow: var(--shadow);
   font-size: 0.875rem;
 }
 
@@ -31,6 +32,33 @@
 
 .totals {
   display: none;
+}
+
+/* Runs as long as the hold of a pile (`HOLD_MS['pile-completed']`). */
+.bar {
+  height: 4px;
+  margin-bottom: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform-origin: left;
+  animation: drain 3s linear forwards;
+}
+
+@keyframes drain {
+  from {
+    transform: scaleX(1);
+  }
+
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    display: none;
+    animation: none;
+  }
 }
 
 @media (min-width: 768px) {

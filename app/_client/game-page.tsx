@@ -26,13 +26,26 @@ import { SidePanel } from './side-panel';
 import { RETRY_DELAYS_MS, sendMove } from './send-move';
 import { finishSlot, readSlot } from './slot';
 import { StatusLine } from './status-line';
+import { ThemeToggle } from './theme-toggle';
+
+/** The header of the states that have no table. */
+function ThemeHeader() {
+  return (
+    <header>
+      <ThemeToggle />
+    </header>
+  );
+}
 
 function Message({ text, onRetry }: { text: string; onRetry?: () => void }) {
   return (
     <main className={styles.message}>
+      <ThemeHeader />
       <p role="alert">{text}</p>
       {onRetry === undefined ? (
-        <Link href="/">{COPY.game.newGame}</Link>
+        <Link href="/" className="primary">
+          {COPY.game.newGame}
+        </Link>
       ) : (
         <button type="button" className="primary" onClick={onRetry}>
           {COPY.game.retry}
@@ -181,6 +194,7 @@ function Game({ gameId }: { gameId: string }) {
   if (load.kind === 'loading' || table === null || update === null) {
     return (
       <main className={styles.message}>
+        <ThemeHeader />
         <p>{COPY.game.loading}</p>
       </main>
     );
@@ -211,17 +225,24 @@ function Game({ gameId }: { gameId: string }) {
         </h1>
         <div className={styles.actions}>
           <ScoreSheetDialog {...sheet} />
-          {update.view.phase !== 'game-over' && <Link href="/">{COPY.game.leave}</Link>}
+          {update.view.phase !== 'game-over' && (
+            <Link href="/" className="tertiary">
+              {COPY.game.leave}
+            </Link>
+          )}
+          <ThemeToggle />
         </div>
       </header>
       <Battlefield table={table} placing={placing} />
-      <StatusLine text={statusText(state)} />
-      {move?.stage === 'failed' && (
-        <button type="button" className="primary" onClick={() => resend(move)}>
-          {COPY.game.retry}
-        </button>
-      )}
-      {notice !== null && <Notice text={COPY.game.notice[notice.kind]} />}
+      <div className={styles.statusRow}>
+        <StatusLine text={statusText(state)} />
+        {move?.stage === 'failed' && (
+          <button type="button" className="primary" onClick={() => resend(move)}>
+            {COPY.game.retry}
+          </button>
+        )}
+        {notice !== null && <Notice text={COPY.game.notice[notice.kind]} />}
+      </div>
       <SidePanel table={table} />
       <Hand
         cards={table.hand}

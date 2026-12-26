@@ -12,6 +12,12 @@ const SUIT_NAMES: Record<Suit, string> = {
 
 export const COPY = {
   close: 'Cerrar',
+  theme: {
+    label: 'Tema',
+    light: 'Claro',
+    dark: 'Oscuro',
+    system: 'Sistema',
+  },
   newGame: {
     title: 'Four Banners',
     nameLabel: 'Tu nombre',
@@ -39,6 +45,7 @@ export const COPY = {
     battlefield: 'Mesa',
     pile: (pile: number): string => `Pila ${pile}`,
     noTrump: 'Sin triunfo',
+    leads: 'Sale',
     seatLabel: (name: string, cards: number): string => `${name}, ${cards} cartas en mano`,
     dealer: 'Reparte',
     acting: 'Juega',

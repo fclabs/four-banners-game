@@ -2,9 +2,12 @@
   width: 100%;
   table-layout: fixed;
   border-spacing: 3px;
-  border: 3px solid var(--felt-edge);
+  border: 4px solid var(--felt-edge);
   border-radius: 12px;
-  background: var(--felt);
+  /* Only darkens towards the edge, so text on the felt keeps its contrast. */
+  background: radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / 22%)), var(--felt);
+  box-shadow: var(--shadow);
+  --focus-ring: var(--card-face);
 }
 
 /* With a fixed layout the first row sets the widths: the piles share what this column leaves. */
@@ -14,8 +17,10 @@
 
 .pile {
   padding: 4px 0;
-  border-radius: 6px;
+  border-bottom: 3px solid var(--leader-edge);
+  border-radius: 4px 4px 14px 14px;
   background: var(--surface);
+  box-shadow: var(--shadow);
   font-size: 0.75rem;
   line-height: 1.2;
   vertical-align: top;
@@ -27,6 +32,13 @@
 
 .noTrump {
   font-weight: 400;
+}
+
+/* The banner follows the theme; the suit sits on a card face in both. */
+.trump,
+.redTrump {
+  border-radius: 4px;
+  background: var(--card-face);
 }
 
 .trump {
@@ -48,6 +60,11 @@
 
 .acting .label {
   background: var(--highlight);
+}
+
+.acting .cell {
+  border-radius: 6px;
+  background: rgb(255 255 255 / 14%);
 }
 
 .banner {
@@ -84,7 +101,8 @@
 }
 
 .empty {
-  background: var(--felt-edge);
+  background: rgb(0 0 0 / 28%);
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 35%);
 }
 
 .back {
@@ -92,54 +110,178 @@
   align-items: center;
   justify-content: center;
   border: 2px solid var(--card-face);
+  outline: 2px solid var(--card-back);
+  outline-offset: -5px;
   background: var(--card-back);
+  box-shadow: var(--shadow);
   color: var(--card-face);
   font-weight: 700;
 }
 
+/*
+ * The cards of a cell overlap downwards: each one covers the foot of the one above, and leaves its
+ * position, rank, suit and pawn in sight. Top-aligned, so a position lines up across the columns.
+ */
 .faces {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  --face-height: 24px;
+  --face-overlap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .face {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  min-height: 28px;
+  gap: 1px;
+  height: var(--face-height);
+  padding-bottom: 2px;
+  border: 1px solid var(--card-black);
   border-radius: 6px;
   background: var(--card-face);
-  font-size: 0.8125rem;
+  /* Small enough for a 10 with its position and a pawn in one of six piles on a phone. */
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.face + .face {
+  margin-top: calc(-1 * var(--face-overlap));
 }
 
 /* The winner's pawn, small enough to sit on the card. */
-.winner > span {
-  width: 18px;
-  height: 18px;
-  font-size: 0.625rem;
+.winner {
+  display: inline-flex;
 }
 
+/* Outlined in the card's black, so that a light pawn keeps its shape on the card in dark. */
+.winner > span {
+  border-color: var(--card-black);
+  width: 14px;
+  height: 17px;
+  font-size: 0.5625rem;
+  line-height: 1;
+}
+
+/* A text on the felt, framed by a dashed gold border with a dark line beside it. */
 .place {
   display: block;
   width: 100%;
-  margin-top: 2px;
+  margin-top: 4px;
   padding: 0;
-  font-size: 0.6875rem;
+  border: 2px dashed var(--leader);
+  outline: 1px solid var(--leader-edge);
+  background: transparent;
+  color: var(--card-face);
+  font-size: 0.625rem;
   line-height: 1.2;
+}
+
+/* The focus ring wins over the line beside the border. */
+.place:focus-visible {
+  outline: 3px solid var(--focus-ring);
+}
+
+/*
+ * The pile being resolved: a gold border with a dark line beside it, drawn without adding size.
+ */
+.pile[data-resolving],
+.cell[data-resolving] {
+  outline: 2px solid var(--leader);
+  box-shadow: inset 0 0 0 1px var(--leader-edge);
+}
+
+.cell[data-resolving] {
+  border-radius: 6px;
+}
+
+/*
+ * A text on the felt, under the cards of the seat that led. Its line is as short as it can be:
+ * the height left at 1280 × 800 is small.
+ */
+.leads {
+  display: block;
+  color: var(--card-face);
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 0.9;
+  text-align: center;
+}
+
+/*
+ * Motion (FR-611, FR-612). The marks are set only during a replay. A card slides in from the side
+ * of its row's label; rivals' cards flip face up; then the winners' pawns scale in.
+ */
+.back[data-entering],
+.face[data-entering] {
+  animation: slide-in 250ms ease-out;
+}
+
+.face[data-flipping] {
+  animation: flip-up 350ms ease-out;
+}
+
+.winner[data-popping] {
+  animation: pop-in 250ms ease-out 350ms backwards;
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-60%);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes flip-up {
+  from {
+    transform: perspective(400px) rotateY(90deg);
+  }
+
+  to {
+    transform: perspective(400px) rotateY(0);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    transform: scale(0);
+  }
+
+  to {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .back[data-entering],
+  .face[data-entering],
+  .face[data-flipping],
+  .winner[data-popping] {
+    animation: none;
+  }
 }
 
 .position {
   color: var(--muted);
-  font-size: 0.625rem;
+  font-size: 0.5625rem;
+}
+
+/* `--muted` is light in the dark theme, and the card is light in both. */
+.face > .position {
+  color: var(--card-black);
 }
 
 @media (min-width: 768px) {
+  .place {
+    font-size: 0.6875rem;
+  }
+
   .corner {
     width: 190px;
   }
@@ -157,5 +299,22 @@
     text-align: left;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+}
+
+/* Wider cards only where six piles beside the side panel still have room for them. */
+@media (min-width: 1024px) {
+  .face {
+    gap: 6px;
+    font-size: 0.8125rem;
+  }
+
+  .position {
+    font-size: 0.6875rem;
+  }
+
+  .winner > span {
+    width: 18px;
+    font-size: 0.625rem;
   }
 }
