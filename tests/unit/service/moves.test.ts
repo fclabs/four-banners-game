@@ -267,7 +267,7 @@ describe('submitMove', () => {
 
   it('hands each AI exactly what a player in its seat knows (VC-436)', async () => {
     const game = setup();
-    const strategy = getStrategy('heuristic-v1');
+    const strategy = getStrategy('montecarlo-v1');
     const original = strategy.choose;
     const calls: unknown[] = [];
     const spy = vi.spyOn(strategy, 'choose').mockImplementation((view, moves, rng, knowledge) => {
@@ -307,6 +307,19 @@ describe('submitMove', () => {
     }
     expect(calls).toEqual(expected);
     expect(history.length).toBeGreaterThan(2);
+    expect(expectAiChoices(commits, 'montecarlo-v1', true)).toBeGreaterThan(0);
+  });
+
+  it('keeps playing a stored game with the strategy it names (VC-806)', async () => {
+    const game = setup();
+    const gameId = await saveGame(game, { seats: seatsWith('heuristic-v1', 3) });
+    const montecarlo = vi.spyOn(getStrategy('montecarlo-v1'), 'choose');
+
+    await playOut(game, gameId, TOKEN, await game.service.getUpdate(gameId, TOKEN));
+
+    expect(montecarlo).not.toHaveBeenCalled();
+    montecarlo.mockRestore();
+    const commits = await commitsOf(game, gameId);
     expect(expectAiChoices(commits, 'heuristic-v1', true)).toBeGreaterThan(0);
   });
 });
