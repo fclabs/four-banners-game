@@ -3,9 +3,14 @@
   flex-direction: column;
   align-items: stretch;
   gap: 8px;
+  width: calc(100% - 16px);
   max-width: 640px;
-  margin-inline: auto;
+  margin: 8px auto;
   padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
 }
 
 .header {
@@ -38,6 +43,11 @@
 .ranking td {
   padding: 4px;
   border-bottom: 1px solid var(--border);
+}
+
+.ranking .first {
+  background: var(--highlight);
+  font-weight: 700;
 }
 
 .ranking .number {

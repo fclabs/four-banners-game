@@ -40,7 +40,11 @@ export function Dialog({ open, onClose, opener, title, children }: DialogProps) 
     >
       <h2 id={titleId}>{title}</h2>
       {children}
-      <button type="button" className={styles.close} onClick={() => ref.current?.close()}>
+      <button
+        type="button"
+        className={`tertiary ${styles.close}`}
+        onClick={() => ref.current?.close()}
+      >
         {COPY.close}
       </button>
     </dialog>

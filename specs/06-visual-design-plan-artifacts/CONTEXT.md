@@ -1,4 +1,4 @@
-# Context: visual design (milestone 5), after Iteration 1
+# Context: visual design (milestone 5), after Iteration 2
 
 Branch `fedecasta-ai/milestone-5-visual-design` (do not push). Base state of the UI (file map,
 interfaces, replay, test support): `specs/05-ui-plan-artifacts/CONTEXT.md`, still valid except as
@@ -7,7 +7,8 @@ noted here.
 ## Current state
 
 - Both themes, both fonts and the `Claro / Oscuro / Sistema` toggle work on every page.
-- The look is still that of milestone 4 (no felt styling, button levels, wordmark, fit, motion).
+- The card-game look is on every surface and the desktop table fits 1280 × 800.
+- No battle highlight, leader mark, bar or motion yet.
 - `typecheck`, `lint`, `test` (852), `build` green on Node 24
   (`npx -y -p node@24 -c '<cmd>'`).
 
@@ -30,7 +31,6 @@ noted here.
 --leader-edge --felt --felt-edge --card-face --card-back --card-red --card-black --shadow
 --disabled-bg --disabled-text --pawn-outline --pawn-0..5 --pawn-0-ink..5-ink`.
 `--card-red`, `--card-black` and the pawn colours and inks are defined once, in `:root`.
-`--shadow` is defined but not used yet.
 
 ## Styles to know
 
@@ -48,3 +48,31 @@ In a `<header>` on each screen: `NewGamePage` (above the title), the game table 
 `Salir`; header and actions wrap), `GameOver` (top), and `ThemeHeader` in `game-page.tsx` for the
 loading and message screens. On the table it makes the header wrap on narrow screens, which adds
 height: the 1280 × 800 fit must account for it.
+
+## Look (Iteration 2)
+
+- Button levels are global classes `primary`, `secondary`, `tertiary`, for buttons and links. A
+  button with no class is outlined. Hand cards and `Colocar acá` have no level.
+- `wordmark.tsx` (+ css): felt band, four-banner SVG and the `h1` of `/`.
+- `game-page.tsx`: `div.statusRow` holds the status, `Reintentar` and the notice. The grid has three
+  rows beside the `aside` (`grid-row: 2 / span 3`): a new direct child of `main` changes that.
+- Game over: the winners' rows have `styles.first`.
+
+## Card and cell structure (what motion targets), `battlefield.tsx`
+
+- `table.field` > `thead th.pile` (banner: `Pila n` and the trump chip), `tbody tr` (`.acting`) >
+  `th.label` + `td.cell` per pile.
+- A cell holds one of: `div.empty`; `div.back` (the rival's single back, its text is the count);
+  `ol.faces` > `li.face` (keyed by card) > `span.position`, `CardFace` span, `span.winner` > pawn.
+  Then `button.place` in the player's row.
+- `li.face` is `position: relative`; each one overlaps the one above by `--face-overlap` (4px of
+  `--face-height` 24px). Later siblings paint on top: a transform on a face must not leave it
+  covering the next one.
+- `.back` and `.face` use no `transform` or `transition` yet; `.card[aria-pressed]` has a static
+  `translateY(-4px)`.
+
+## Checking in a browser
+
+`pnpm build && FILE_STORE_DIR=<dir> pnpm start`, then `scripts/ui-fixture.ts <round> <rivals>
+<name>` with the same `FILE_STORE_DIR`, and set the printed slot in `localStorage`. Largest rounds:
+10 for 1 to 3 rivals, 7 for 4, 6 for 5. Measured with headless Chrome over DevTools.

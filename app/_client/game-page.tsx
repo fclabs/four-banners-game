@@ -43,7 +43,9 @@ function Message({ text, onRetry }: { text: string; onRetry?: () => void }) {
       <ThemeHeader />
       <p role="alert">{text}</p>
       {onRetry === undefined ? (
-        <Link href="/">{COPY.game.newGame}</Link>
+        <Link href="/" className="primary">
+          {COPY.game.newGame}
+        </Link>
       ) : (
         <button type="button" className="primary" onClick={onRetry}>
           {COPY.game.retry}
@@ -223,18 +225,24 @@ function Game({ gameId }: { gameId: string }) {
         </h1>
         <div className={styles.actions}>
           <ScoreSheetDialog {...sheet} />
-          {update.view.phase !== 'game-over' && <Link href="/">{COPY.game.leave}</Link>}
+          {update.view.phase !== 'game-over' && (
+            <Link href="/" className="tertiary">
+              {COPY.game.leave}
+            </Link>
+          )}
           <ThemeToggle />
         </div>
       </header>
       <Battlefield table={table} placing={placing} />
-      <StatusLine text={statusText(state)} />
-      {move?.stage === 'failed' && (
-        <button type="button" className="primary" onClick={() => resend(move)}>
-          {COPY.game.retry}
-        </button>
-      )}
-      {notice !== null && <Notice text={COPY.game.notice[notice.kind]} />}
+      <div className={styles.statusRow}>
+        <StatusLine text={statusText(state)} />
+        {move?.stage === 'failed' && (
+          <button type="button" className="primary" onClick={() => resend(move)}>
+            {COPY.game.retry}
+          </button>
+        )}
+        {notice !== null && <Notice text={COPY.game.notice[notice.kind]} />}
+      </div>
       <SidePanel table={table} />
       <Hand
         cards={table.hand}

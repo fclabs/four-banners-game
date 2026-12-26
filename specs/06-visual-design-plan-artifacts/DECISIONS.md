@@ -9,3 +9,8 @@ survives client navigation between `/` and `/game/[id]` and ends with a full rel
 
 `--pawn-N-ink` (black for seats 0–3, white for 4 and 5) and `--pawn-outline` (per theme), so the
 contrast test reads what the styles use. Seats 1 and 2 change from a light to a black initial.
+
+## D-003 (Iteration 2): retry and notice sit beside the status line
+
+In one flex row of at least 44 px, instead of overlaying: no height is added at 1280 × 800, no
+layout shift, and nothing can be covered. They wrap under the status when there is no room.

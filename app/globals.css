@@ -153,18 +153,6 @@ button {
   cursor: pointer;
 }
 
-button.primary {
-  background: var(--accent);
-  color: var(--accent-text);
-}
-
-button:disabled {
-  border-color: var(--border);
-  background: var(--disabled-bg);
-  color: var(--disabled-text);
-  cursor: not-allowed;
-}
-
 a {
   display: inline-flex;
   align-items: center;
@@ -172,6 +160,41 @@ a {
   padding: 0 14px;
   color: var(--text);
   font-weight: 600;
+}
+
+/* Three levels of action, on buttons and links: filled, outlined and text. */
+.primary,
+.secondary {
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.primary {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.secondary {
+  background: var(--surface);
+  color: var(--text);
+}
+
+button.tertiary,
+a.tertiary {
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+button:disabled {
+  border-color: var(--border);
+  background: var(--disabled-bg);
+  color: var(--disabled-text);
+  cursor: not-allowed;
 }
 
 :focus-visible {

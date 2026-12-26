@@ -13,7 +13,10 @@
   width: 100%;
   min-height: 64px;
   padding: 0;
+  border: 2px solid var(--card-black);
   background: var(--card-face);
+  box-shadow: var(--shadow);
+  font-size: 1.125rem;
 }
 
 /* A card that cannot be pressed still looks like a card. */
@@ -27,6 +30,11 @@
   border-color: var(--leader);
   outline: 1px solid var(--leader-edge);
   transform: translateY(-4px);
+}
+
+/* The focus ring wins over the line beside the border. */
+.card[aria-pressed='true']:focus-visible {
+  outline: 3px solid var(--focus-ring, var(--accent));
 }
 
 @media (min-width: 768px) {

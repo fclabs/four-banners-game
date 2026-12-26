@@ -27,7 +27,7 @@ export function ThemeToggle() {
         <button
           key={option}
           type="button"
-          className={styles.option}
+          className={`tertiary ${styles.option}`}
           aria-pressed={choice === option}
           onClick={() => pick(option)}
         >

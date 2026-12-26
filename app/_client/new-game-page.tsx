@@ -10,6 +10,7 @@ import styles from './new-game-page.module.css';
 import { RulesDialog } from './rules-dialog';
 import { readSlot, writeSlot } from './slot';
 import { ThemeToggle } from './theme-toggle';
+import { Wordmark } from './wordmark';
 
 const AI_COUNTS = [1, 2, 3, 4, 5];
 const DEFAULT_AI_COUNT = 3;
@@ -63,9 +64,12 @@ function NewGame() {
       <header className={styles.header}>
         <ThemeToggle />
       </header>
-      <h1>{COPY.newGame.title}</h1>
+      <Wordmark />
       {continueId !== null && (
-        <Link className={styles.continue} href={`/game/${encodeURIComponent(continueId)}`}>
+        <Link
+          className={`secondary ${styles.continue}`}
+          href={`/game/${encodeURIComponent(continueId)}`}
+        >
           {COPY.newGame.continueGame}
         </Link>
       )}

@@ -11,6 +11,7 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
+  box-shadow: var(--shadow);
   font-size: 0.875rem;
 }
 

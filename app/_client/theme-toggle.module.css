@@ -4,16 +4,18 @@
   gap: 4px;
 }
 
-.option {
+/* Text buttons; the current one is underlined with a bar. Doubled to beat `button.tertiary`. */
+.option.option {
   padding: 0 8px;
   border: 0;
   border-bottom: 3px solid transparent;
-  background: transparent;
+  border-radius: 0;
   font-size: 0.875rem;
   font-weight: 400;
+  text-decoration: none;
 }
 
-.option[aria-pressed='true'] {
+.option.option[aria-pressed='true'] {
   border-bottom-color: var(--accent);
   font-weight: 700;
 }

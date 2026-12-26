@@ -49,7 +49,7 @@ export function GameOver({ ranking, player, ...sheet }: GameOverProps) {
         </thead>
         <tbody>
           {ranking.map(({ seat, score, place }) => (
-            <tr key={seat}>
+            <tr key={seat} className={place === 1 ? styles.first : undefined}>
               <td className={styles.number}>{place}</td>
               <td>
                 <span className={styles.player}>
@@ -66,7 +66,9 @@ export function GameOver({ ranking, player, ...sheet }: GameOverProps) {
       </table>
       <h2>{COPY.sheet.title}</h2>
       <ScoreSheet {...sheet} />
-      <Link href="/">{COPY.game.newGame}</Link>
+      <Link href="/" className="primary">
+        {COPY.game.newGame}
+      </Link>
     </main>
   );
 }
