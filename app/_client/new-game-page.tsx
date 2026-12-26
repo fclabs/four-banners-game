@@ -9,6 +9,7 @@ import { keepUpdate } from './kept-update';
 import styles from './new-game-page.module.css';
 import { RulesDialog } from './rules-dialog';
 import { readSlot, writeSlot } from './slot';
+import { ThemeToggle } from './theme-toggle';
 
 const AI_COUNTS = [1, 2, 3, 4, 5];
 const DEFAULT_AI_COUNT = 3;
@@ -59,6 +60,9 @@ function NewGame() {
 
   return (
     <main className={styles.page}>
+      <header className={styles.header}>
+        <ThemeToggle />
+      </header>
       <h1>{COPY.newGame.title}</h1>
       {continueId !== null && (
         <Link className={styles.continue} href={`/game/${encodeURIComponent(continueId)}`}>

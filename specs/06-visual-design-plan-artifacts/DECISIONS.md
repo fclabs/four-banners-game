@@ -1,0 +1,11 @@
+# Decisions
+
+## D-001 (Iteration 1): a choice that cannot be stored lives in `theme.ts`
+
+A module variable, returned by `readTheme` while set and cleared by the next successful write. It
+survives client navigation between `/` and `/game/[id]` and ends with a full reload (FR-604).
+
+## D-002 (Iteration 1): pawn initials and outline are tokens
+
+`--pawn-N-ink` (black for seats 0–3, white for 4 and 5) and `--pawn-outline` (per theme), so the
+contrast test reads what the styles use. Seats 1 and 2 change from a light to a black initial.

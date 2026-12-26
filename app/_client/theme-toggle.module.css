@@ -1,0 +1,19 @@
+.group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.option {
+  padding: 0 8px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.option[aria-pressed='true'] {
+  border-bottom-color: var(--accent);
+  font-weight: 700;
+}

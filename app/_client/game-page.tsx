@@ -26,10 +26,21 @@ import { SidePanel } from './side-panel';
 import { RETRY_DELAYS_MS, sendMove } from './send-move';
 import { finishSlot, readSlot } from './slot';
 import { StatusLine } from './status-line';
+import { ThemeToggle } from './theme-toggle';
+
+/** The header of the states that have no table. */
+function ThemeHeader() {
+  return (
+    <header>
+      <ThemeToggle />
+    </header>
+  );
+}
 
 function Message({ text, onRetry }: { text: string; onRetry?: () => void }) {
   return (
     <main className={styles.message}>
+      <ThemeHeader />
       <p role="alert">{text}</p>
       {onRetry === undefined ? (
         <Link href="/">{COPY.game.newGame}</Link>
@@ -181,6 +192,7 @@ function Game({ gameId }: { gameId: string }) {
   if (load.kind === 'loading' || table === null || update === null) {
     return (
       <main className={styles.message}>
+        <ThemeHeader />
         <p>{COPY.game.loading}</p>
       </main>
     );
@@ -212,6 +224,7 @@ function Game({ gameId }: { gameId: string }) {
         <div className={styles.actions}>
           <ScoreSheetDialog {...sheet} />
           {update.view.phase !== 'game-over' && <Link href="/">{COPY.game.leave}</Link>}
+          <ThemeToggle />
         </div>
       </header>
       <Battlefield table={table} placing={placing} />

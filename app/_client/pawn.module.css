@@ -5,18 +5,32 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  border: 2px solid var(--card-black);
+  border: 2px solid var(--pawn-outline);
   border-radius: 50% 50% 8px 8px;
-  color: var(--card-black);
   font-size: 0.875rem;
   font-weight: 700;
 }
 
-/* The dark pawns need light text. */
-.pawn[data-seat='1'],
-.pawn[data-seat='2'],
-.pawn[data-seat='4'],
+.pawn[data-seat='0'] {
+  color: var(--pawn-0-ink);
+}
+
+.pawn[data-seat='1'] {
+  color: var(--pawn-1-ink);
+}
+
+.pawn[data-seat='2'] {
+  color: var(--pawn-2-ink);
+}
+
+.pawn[data-seat='3'] {
+  color: var(--pawn-3-ink);
+}
+
+.pawn[data-seat='4'] {
+  color: var(--pawn-4-ink);
+}
+
 .pawn[data-seat='5'] {
-  border-color: var(--card-face);
-  color: var(--card-face);
+  color: var(--pawn-5-ink);
 }

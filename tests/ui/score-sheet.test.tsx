@@ -188,7 +188,9 @@ describe('VC-527: the game over screen', () => {
     expect(screen.queryByRole('table', { name: 'Mesa' })).toBeNull();
     expect(screen.queryByRole('status')).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.queryByRole('button')).toBeNull();
+    // The only buttons left are the theme options.
+    const theme = screen.getByRole('group', { name: 'Tema' });
+    expect(screen.getAllByRole('button').every((button) => theme.contains(button))).toBe(true);
     expect(screen.getByRole('link', { name: 'Nueva partida' }).getAttribute('href')).toBe('/');
     expect(screen.queryByRole('link', { name: 'Salir' })).toBeNull();
     expect(readSlot(localStorage)).toEqual({ ...slot, finished: true });

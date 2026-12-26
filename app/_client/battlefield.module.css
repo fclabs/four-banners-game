@@ -5,6 +5,7 @@
   border: 3px solid var(--felt-edge);
   border-radius: 12px;
   background: var(--felt);
+  --focus-ring: var(--card-face);
 }
 
 /* With a fixed layout the first row sets the widths: the piles share what this column leaves. */
@@ -27,6 +28,13 @@
 
 .noTrump {
   font-weight: 400;
+}
+
+/* The banner follows the theme; the suit sits on a card face in both. */
+.trump,
+.redTrump {
+  border-radius: 4px;
+  background: var(--card-face);
 }
 
 .trump {

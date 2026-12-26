@@ -4,6 +4,7 @@ import { COPY } from './copy';
 import styles from './game-over.module.css';
 import { Pawn } from './pawn';
 import { ScoreSheet, type ScoreSheetProps } from './score-sheet';
+import { ThemeToggle } from './theme-toggle';
 
 export interface GameOverProps extends ScoreSheetProps {
   /** The server's final ranking, in its order. */
@@ -29,6 +30,9 @@ export function GameOver({ ranking, player, ...sheet }: GameOverProps) {
   const { names } = sheet;
   return (
     <main className={styles.page}>
+      <header className={styles.header}>
+        <ThemeToggle />
+      </header>
       <h1>{COPY.gameOver.title}</h1>
       <p className={styles.winner}>{winnerLine(ranking, names, player)}</p>
       <table className={styles.ranking} aria-label={COPY.gameOver.ranking}>

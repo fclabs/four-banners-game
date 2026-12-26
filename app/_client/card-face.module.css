@@ -2,6 +2,7 @@
 .black {
   display: inline-flex;
   align-items: center;
+  font-family: var(--font-display), Georgia, serif;
   font-weight: 700;
   white-space: nowrap;
 }
