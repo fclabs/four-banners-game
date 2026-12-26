@@ -82,8 +82,13 @@ async function call<T>(deps: ApiDeps, spec: CallSpec<T>): Promise<ApiResult<T>> 
   }
 }
 
+/** `fetch` does not add the build-time base path on its own, unlike `Link` and the router. */
+function gamesUrl(): string {
+  return `${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/api/games`;
+}
+
 function gameUrl(gameId: string): string {
-  return `/api/games/${encodeURIComponent(gameId)}`;
+  return `${gamesUrl()}/${encodeURIComponent(gameId)}`;
 }
 
 /** `POST /api/games`. Errors: 400. */
@@ -93,7 +98,7 @@ export function createGame(
 ): Promise<ApiResult<CreateGameBody>> {
   return call(deps, {
     method: 'POST',
-    url: '/api/games',
+    url: gamesUrl(),
     body,
     okStatus: 201,
     errorStatuses: [400],

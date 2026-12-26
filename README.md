@@ -56,6 +56,15 @@ The game is then on <http://localhost:3000>. Games are saved in `.data/`. See
 [running the server](docs/development.md#running-the-server) for the settings and the
 [HTTP API](docs/api.md) to play without a browser.
 
+## Run with Docker
+
+```sh
+docker run -p 3000:3000 -v four-banners-data:/data ghcr.io/fclabs/four-banners-game
+```
+
+The game is then on <http://localhost:3000/four-banners>. See
+[the Docker image](docs/development.md#docker-image).
+
 ## Scripts
 
 | Command             | What it does                                                         |

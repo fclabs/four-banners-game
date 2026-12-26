@@ -75,6 +75,21 @@ jobs:
       - name: Simulation tests
         run: pnpm test:sim
 
+  # Builds the Docker image without publishing it and runs it: see `scripts/image-smoke.sh`.
+  image:
+    name: Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build image
+        run: docker build -t four-banners:ci .
+
+      - name: Run image
+        run: scripts/image-smoke.sh four-banners:ci
+
   # Single required status check for branch protection. Require "CI gate" (and nothing else) so
   # job renames or additions never silently drop out of the gate. Every other job must be listed
   # in `needs`. `if: always()` makes it run (and fail) when a needed job fails or is cancelled,
@@ -83,7 +98,7 @@ jobs:
     name: CI gate
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [check, sim]
+    needs: [check, sim, image]
     if: always()
     steps:
       - name: Verify all CI jobs succeeded

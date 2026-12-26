@@ -78,6 +78,37 @@ The server writes one JSON line per API request to standard output, with `route`
 scheduled are written at every `LOG_LEVEL`. Lines never hold a token, a header, a body, a hand or a
 seed. Successful cleanup runs log nothing.
 
+## Docker image
+
+`ghcr.io/fclabs/four-banners-game`, `linux/amd64`. Every push to `main` publishes `latest` and the
+full commit SHA; a `vX.Y.Z` tag publishes `X.Y.Z` as well. The workflow
+(`.github/workflows/docker.yml`) can also be started by hand, which tags the image with the SHA of
+the chosen commit. It does not run the tests itself: they run on the pull request.
+
+```sh
+docker run -p 3000:3000 -v four-banners-data:/data ghcr.io/fclabs/four-banners-game
+```
+
+The game is then on <http://localhost:3000/four-banners>, and `/` answers 404.
+
+- **The base path is part of the image.** A proxy in front of it must forward `/four-banners` as it
+  is, without stripping it. For another path, or the root, build your own image with
+  `--build-arg NEXT_PUBLIC_BASE_PATH=/path` (empty for the root).
+- **Games live in `/data`.** The server runs as uid 1000, so a host directory mounted there must be
+  writable by that user. A named volume needs nothing.
+- The variables of [running the server](#running-the-server) apply; the image sets
+  `STORAGE_DRIVER=file`, `FILE_STORE_DIR=/data` and `PORT=3000`.
+
+To build and check an image locally (needs Docker, `curl` and `jq`):
+
+```sh
+docker build -t four-banners .
+scripts/image-smoke.sh four-banners
+```
+
+The script expects `linux/amd64`. For a native build on another machine, set
+`PLATFORM=linux/arm64`.
+
 ## Folder layout
 
 | Path                  | Contents                                                       |
@@ -396,7 +427,8 @@ Saved games outlive the code that wrote them.
 | --------------------------------------- | -------------------------------------------------------------------- |
 | `Install, typecheck, lint, test, build` | frozen install, `typecheck`, `lint`, `test`, `build`, `test:restart` |
 | `Simulation tests`                      | frozen install, `test:sim`                                           |
-| `CI gate`                               | fails unless both jobs above succeeded                               |
+| `Docker image`                          | build the image, then `scripts/image-smoke.sh` on it                 |
+| `CI gate`                               | fails unless every job above succeeded                               |
 
 `CI gate` is the one check to require in branch protection. When you add a job, add it to the
 gate's `needs` list, or its failure will not block anything.
@@ -408,7 +440,7 @@ gate's `needs` list, or its failure will not block anything.
 - The layer rule does not check `app/api/`, `scripts/` or `tests/`.
 - The purity rules do not report access through `globalThis.`, such as `globalThis.Date`.
 - The restart test's time limits have only been measured on a development laptop.
-- There is no Dockerfile or image publishing yet.
+- The image is `linux/amd64` only and publishing does not wait for tests.
 - See also the [limits of the user interface](#limits-of-the-user-interface).
 
 Of the server:
