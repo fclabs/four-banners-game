@@ -45,6 +45,7 @@ export const COPY = {
     battlefield: 'Mesa',
     pile: (pile: number): string => `Pila ${pile}`,
     noTrump: 'Sin triunfo',
+    leads: 'Sale',
     seatLabel: (name: string, cards: number): string => `${name}, ${cards} cartas en mano`,
     dealer: 'Reparte',
     acting: 'Juega',

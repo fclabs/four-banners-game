@@ -9,6 +9,8 @@ function Result({ result, table }: { result: PileOutcome; table: TableModel }) {
   return (
     <section className={styles.box} aria-label={COPY.game.result(result.pile)}>
       <h2 className={styles.title}>{COPY.game.result(result.pile)}</h2>
+      {/* The time left of this pile's hold. A new element per pile, so that it starts full. */}
+      <div key={result.pile} className={styles.bar} aria-hidden="true" />
       <p>{COPY.game.leader(name(result.leader))}</p>
       <p>
         {COPY.game.leadSuit(COPY.suitName(result.leadSuit))}{' '}

@@ -182,6 +182,90 @@
   outline: 3px solid var(--focus-ring);
 }
 
+/*
+ * The pile being resolved: a gold border with a dark line beside it, drawn without adding size.
+ */
+.pile[data-resolving],
+.cell[data-resolving] {
+  outline: 2px solid var(--leader);
+  box-shadow: inset 0 0 0 1px var(--leader-edge);
+}
+
+.cell[data-resolving] {
+  border-radius: 6px;
+}
+
+/*
+ * A text on the felt, under the cards of the seat that led. Its line is as short as it can be:
+ * the height left at 1280 × 800 is small.
+ */
+.leads {
+  display: block;
+  color: var(--card-face);
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 0.9;
+  text-align: center;
+}
+
+/*
+ * Motion (FR-611, FR-612). The marks are set only during a replay. A card slides in from the side
+ * of its row's label; rivals' cards flip face up; then the winners' pawns scale in.
+ */
+.back[data-entering],
+.face[data-entering] {
+  animation: slide-in 250ms ease-out;
+}
+
+.face[data-flipping] {
+  animation: flip-up 350ms ease-out;
+}
+
+.winner[data-popping] {
+  animation: pop-in 250ms ease-out 350ms backwards;
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-60%);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes flip-up {
+  from {
+    transform: perspective(400px) rotateY(90deg);
+  }
+
+  to {
+    transform: perspective(400px) rotateY(0);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    transform: scale(0);
+  }
+
+  to {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .back[data-entering],
+  .face[data-entering],
+  .face[data-flipping],
+  .winner[data-popping] {
+    animation: none;
+  }
+}
+
 .position {
   color: var(--muted);
   font-size: 0.5625rem;

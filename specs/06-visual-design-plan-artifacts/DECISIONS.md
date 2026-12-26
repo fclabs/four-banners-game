@@ -14,3 +14,8 @@ contrast test reads what the styles use. Seats 1 and 2 change from a light to a 
 
 In one flex row of at least 44 px, instead of overlaying: no height is added at 1280 × 800, no
 layout shift, and nothing can be covered. They wrap under the status when there is no room.
+
+## D-004 (Iteration 3): the resolving border is an outline
+
+`outline: 2px solid var(--leader)` with an inset `--leader-edge` line, on the banner and cells: a
+real border would add height and shift the table.

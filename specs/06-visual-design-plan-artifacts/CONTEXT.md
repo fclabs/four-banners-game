@@ -1,4 +1,4 @@
-# Context: visual design (milestone 5), after Iteration 2
+# Context: visual design (milestone 5), after Iteration 3
 
 Branch `fedecasta-ai/milestone-5-visual-design` (do not push). Base state of the UI (file map,
 interfaces, replay, test support): `specs/05-ui-plan-artifacts/CONTEXT.md`, still valid except as
@@ -8,8 +8,10 @@ noted here.
 
 - Both themes, both fonts and the `Claro / Oscuro / Sistema` toggle work on every page.
 - The card-game look is on every surface and the desktop table fits 1280 × 800.
-- No battle highlight, leader mark, bar or motion yet.
-- `typecheck`, `lint`, `test` (852), `build` green on Node 24
+- The resolving pile is outlined, the leader's cell says `Sale`, each pile has a 3 s bar, and
+  placements slide, rivals' cards flip and pawns pop. Off under reduced motion.
+- Next: browser checks and docs (Iteration 4).
+- `typecheck`, `lint`, `test` (862), `build` green on Node 24
   (`npx -y -p node@24 -c '<cmd>'`).
 
 ## Added or changed
@@ -70,6 +72,26 @@ height: the 1280 × 800 fit must account for it.
   covering the next one.
 - `.back` and `.face` use no `transform` or `transition` yet; `.card[aria-pressed]` has a static
   `translateY(-4px)`.
+
+## Battle and motion (Iteration 3)
+
+`TableModel.entering` (`{seat, pile}`) is set by `card-placed` and cleared by any other event.
+`TableModel.battle` is non-null only while a pile's result is held. `battlefield.tsx` turns these
+into data attributes, which the CSS selects; the jsdom tests query them (`battle.test.tsx`).
+`motion-styles.test.ts` checks every stylesheet: a new animation or transform transition needs
+`animation: none` / `transition: none` for the same selector in that file's reduced-motion block.
+
+| What | Element | Animation (module) | How to see it |
+|---|---|---|---|
+| Resolving column | `th[data-resolving]`, `td[data-resolving]` | none (outline) | during `Batalla: pila n` |
+| Leader | `Sale` span in the leader's `td` | none | same |
+| Bar | `aside [aria-hidden]:empty` | `drain` 3 s (side-panel) | same |
+| Slide | `.back` / `.face[data-entering]` | `slide-in` 250 ms | each 600 ms placement step |
+| Flip | `.face[data-flipping]` (rivals) | `flip-up` 350 ms | start of a pile's hold |
+| Pop | `.winner[data-popping]` | `pop-in` 250 ms after 350 ms | same |
+
+In a browser, `document.getAnimations()` polled per frame lists names and timings; emulate
+`prefers-reduced-motion` with DevTools `Emulation.setEmulatedMedia`.
 
 ## Checking in a browser
 

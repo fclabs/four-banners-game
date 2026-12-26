@@ -6,22 +6,41 @@ import { Pawn } from './pawn';
 import { SuitIcon } from './suit-icon';
 import { type Cell, rowOrder, type TableModel, type TableSeat } from './table-model';
 
-/** `winners` is by position: who won each, as far as the pile is resolved. */
+/**
+ * `winners` is by position: who won each, as far as the pile is resolved. The marks below start
+ * the animations: they are set only during a replay.
+ */
 function PileCell({
   cell,
   winners,
   seat,
+  entering,
+  flipping,
+  popping,
 }: {
   cell: Cell;
   winners: readonly (number | null)[];
   seat: TableSeat;
+  /** The last card of the cell was just placed. */
+  entering: boolean;
+  /** A rival's cards just turned face up. */
+  flipping: boolean;
+  /** The winners' pawns just appeared. */
+  popping: boolean;
 }) {
   if (cell.count === 0) {
     return <div className={styles.empty} role="img" aria-label={COPY.game.emptyCell} />;
   }
   if (cell.faces === null) {
     return (
-      <div className={styles.back} role="img" aria-label={COPY.game.faceDown(cell.count)}>
+      // A new element for each count, so that the back slides in again on every placement.
+      <div
+        key={cell.count}
+        className={styles.back}
+        data-entering={entering || undefined}
+        role="img"
+        aria-label={COPY.game.faceDown(cell.count)}
+      >
         {cell.count}
       </div>
     );
@@ -35,6 +54,8 @@ function PileCell({
           <li
             key={card}
             className={styles.face}
+            data-entering={(entering && index === cell.count - 1) || undefined}
+            data-flipping={flipping || undefined}
             aria-label={
               won
                 ? COPY.game.placedWon(index + 1, name, seat.name)
@@ -46,7 +67,11 @@ function PileCell({
             </span>
             <CardFace card={card} />
             {won && (
-              <span className={styles.winner} aria-hidden="true">
+              <span
+                className={styles.winner}
+                data-popping={popping || undefined}
+                aria-hidden="true"
+              >
                 <Pawn seat={seat.seat} name={seat.name} />
               </span>
             )}
@@ -88,21 +113,34 @@ function SeatRow({
         {table.dealer === seat.seat && <span className={styles.mark}>{COPY.game.dealer}</span>}
         {acting && <span className={styles.mark}>{COPY.game.acting}</span>}
       </th>
-      {seat.cells.map((cell, pile) => (
-        <td key={pile} className={styles.cell}>
-          <PileCell cell={cell} winners={table.winners[pile] ?? []} seat={seat} />
-          {placing?.piles.includes(pile + 1) === true && (
-            <button
-              type="button"
-              className={styles.place}
-              aria-label={COPY.game.placeHereIn(pile + 1)}
-              onClick={() => placing.onPlace(pile + 1)}
-            >
-              {COPY.game.placeHere}
-            </button>
-          )}
-        </td>
-      ))}
+      {seat.cells.map((cell, pile) => {
+        const resolving = table.battle?.pile === pile + 1;
+        return (
+          <td key={pile} className={styles.cell} data-resolving={resolving || undefined}>
+            <PileCell
+              cell={cell}
+              winners={table.winners[pile] ?? []}
+              seat={seat}
+              entering={table.entering?.seat === seat.seat && table.entering.pile === pile + 1}
+              flipping={resolving && seat.seat !== table.player}
+              popping={resolving}
+            />
+            {resolving && table.battle?.leader === seat.seat && (
+              <span className={styles.leads}>{COPY.game.leads}</span>
+            )}
+            {placing?.piles.includes(pile + 1) === true && (
+              <button
+                type="button"
+                className={styles.place}
+                aria-label={COPY.game.placeHereIn(pile + 1)}
+                onClick={() => placing.onPlace(pile + 1)}
+              >
+                {COPY.game.placeHere}
+              </button>
+            )}
+          </td>
+        );
+      })}
     </tr>
   );
 }
@@ -115,7 +153,12 @@ export function Battlefield({ table, placing }: { table: TableModel; placing: Pl
         <tr>
           <td className={styles.corner} />
           {table.trumps.map((trump, pile) => (
-            <th key={pile} scope="col" className={styles.pile}>
+            <th
+              key={pile}
+              scope="col"
+              className={styles.pile}
+              data-resolving={table.battle?.pile === pile + 1 || undefined}
+            >
               <span>{COPY.game.pile(pile + 1)}</span>
               {trump === null ? (
                 <span className={styles.noTrump}>{COPY.game.noTrump}</span>

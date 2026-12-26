@@ -31,6 +31,13 @@ export interface PileOutcome extends Battle {
   points: readonly number[];
 }
 
+/** The cell that the card just placed went into, during a replay. */
+export interface Entering {
+  seat: number;
+  /** From 1. */
+  pile: number;
+}
+
 export interface TableModel {
   round: number;
   rounds: number;
@@ -50,6 +57,8 @@ export interface TableModel {
   scores: number[];
   /** `winners[pile][position]`, both from 0: the seat that won it. Empty until resolved. */
   winners: (number | null)[][];
+  /** Set for the step that shows a `card-placed`. */
+  entering: Entering | null;
   /** Set from a pile's reveal until the next round. */
   battle: Battle | null;
   /** The last resolved pile of the round. */
@@ -80,6 +89,7 @@ export function tableFromView(view: PlayerUpdate['view']): TableModel {
     hand: [...view.hand],
     scores: [...view.scores],
     winners: piles.map(() => []),
+    entering: null,
     battle: null,
     result: null,
   };
@@ -100,6 +110,7 @@ export function emptyTable(view: PlayerUpdate['view'], rounds = view.rounds): Ta
     hand: [],
     scores: view.seats.map(() => 0),
     winners: [],
+    entering: null,
     battle: null,
     result: null,
   };
