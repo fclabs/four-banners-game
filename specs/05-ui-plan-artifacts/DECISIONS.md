@@ -25,3 +25,19 @@
 
 - Decision: as named by the plan; `resolve.alias` is repeated per project.
   `vitest.restart.config.ts` and `vitest.sim.config.ts` are unchanged.
+
+## D-005: `ClientDeps` has storage, navigation, fetch and timers, no UUID source (Iteration 2)
+
+- Decision: `newRequestId()` already takes its source as an argument, and nothing sends a move yet.
+- Consequences: Iteration 4 calls it directly or adds it to the deps.
+
+## D-006: `Dialog` owns its heading and focus return (Iteration 2)
+
+- Decision: it takes `title` and an `opener` ref, and focuses the opener in the `close` event (Safari
+  does not focus a clicked button, so the browser's own restore is not enough). Mounted only while open.
+
+## D-007: Fake timers in component tests through a `jest` global (Iteration 2)
+
+- Context: the VCs ask for fake timers; Testing Library only advances them when `jest` exists.
+- Decision: `useFakeClock()` stubs `globalThis.jest.advanceTimersByTime`.
+- Rejected: real timers, and hand-written flush helpers.

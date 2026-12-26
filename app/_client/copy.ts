@@ -11,6 +11,63 @@ const SUIT_NAMES: Record<Suit, string> = {
 };
 
 export const COPY = {
+  close: 'Cerrar',
+  newGame: {
+    title: 'Four Banners',
+    nameLabel: 'Tu nombre',
+    rivalsLabel: 'Rivales',
+    play: 'Jugar',
+    continueGame: 'Continuar partida',
+    invalid: 'Revisá el nombre y la cantidad de rivales.',
+    failed: 'No pudimos crear la partida. Probá de nuevo.',
+    noStorage: 'Tu navegador no permite guardar la partida.',
+  },
+  rules: {
+    button: 'Cómo se juega',
+    title: 'Cómo se juega',
+    sections: [
+      {
+        title: 'Objetivo',
+        paragraphs: [
+          'Ganá la mayor cantidad de puntos. La primera ronda tiene 3 cartas por jugador y cada ronda suma una.',
+        ],
+      },
+      {
+        title: 'Triunfos',
+        paragraphs: [
+          'Los cuatro 2 son los triunfos. Al empezar la ronda se ponen en fila: el primero vale para la pila 1, el segundo para la pila 2, y así hasta la 4. Las pilas 5 y 6 van sin triunfo.',
+          'Las demás cartas, de mayor a menor: As, Rey, Reina, Jota, 10, 9, 8, 7, 6, 5, 4 y 3.',
+        ],
+      },
+      {
+        title: 'Cómo colocar',
+        paragraphs: [
+          'Por turnos, empezando a la izquierda de quien reparte, cada jugador coloca una carta boca abajo en una de sus pilas, hasta quedarse sin cartas. La primera carta de una pila ocupa la posición 1, la siguiente la posición 2, y así. Una carta colocada no se mueve.',
+          'Toda pila tiene que terminar con al menos una carta.',
+          'Con 3 cartas hay 2 pilas de hasta 2 cartas. Con 4 a 6, 3 pilas de hasta 3. Con 7 u 8, 4 pilas de hasta 4. Con 9 o 10, 5 pilas de hasta 5. Con 11 o 12, 6 pilas de hasta 6.',
+        ],
+      },
+      {
+        title: 'Batalla',
+        paragraphs: [
+          'Las pilas se resuelven en orden. Todos dan vuelta sus cartas y se comparan posición por posición. La primera carta de quien sale en la pila fija el palo de salida de toda la pila.',
+          'En cada posición gana el triunfo más alto. Si no hay triunfo, gana la carta más alta del palo de salida. Si no hay ninguno de los dos, nadie suma. Quien no tiene carta en esa posición la pierde, y si solo un jugador tiene carta, la gana con cualquier palo.',
+        ],
+      },
+      {
+        title: 'Quién sale',
+        paragraphs: [
+          'En la pila 1 sale quien está a la izquierda de quien reparte. En cada pila siguiente sale quien ganó más puntos en la anterior; si hay empate, quien ganó la última posición entre los empatados.',
+        ],
+      },
+      {
+        title: 'Puntaje',
+        paragraphs: [
+          'Cada posición ganada vale 1 punto. No hay premio extra por ganar la pila. Gana quien sume más puntos al final de la última ronda; si hay empate, comparten la victoria.',
+        ],
+      },
+    ],
+  },
   suitName: (suit: Suit): string => SUIT_NAMES[suit],
   cardName: (rank: Rank, suit: Suit): string =>
     `${RANK_NAMES[rank] ?? rank} de ${SUIT_NAMES[suit]}`,
