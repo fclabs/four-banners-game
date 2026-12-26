@@ -1,12 +1,13 @@
-# Context: playable UI, after Iteration 2
+# Context: playable UI, after Iteration 3
 
 Branch `fedecasta-ai/milestone-4-playable-ui` (do not push).
 
 ## Current state
 
 - Engine, players, storage, service and the three HTTP routes are complete (specs 01–04).
-- UI: `/` is the new-game page (create, continue, rules dialog). There is **no `/game/[id]` route
-  yet**, so after a create the browser lands on a 404 until Iteration 3.
+- UI: `/` is the new-game page (create, continue, rules dialog). `/game/[id]` loads a game, shows
+  its table and its load errors. Hand cards are always disabled, the status line is empty, the 201
+  update is shown without replay, and there are no scores or game-over screen yet.
 - Test setup: `pnpm test` runs two Vitest projects, `unit` (node, `tests/unit/**/*.test.ts`) and
   `ui` (jsdom, `tests/ui/**/*.test.{ts,tsx}`, setup `tests/ui/setup.ts`). One project:
   `pnpm vitest run --project ui`.
@@ -29,6 +30,13 @@ Branch `fedecasta-ai/milestone-4-playable-ui` (do not push).
 | `app/_client/dialog.tsx` (+ css) | `Dialog`, native modal with title and `Cerrar` |
 | `app/_client/rules-dialog.tsx` | `RulesDialog`: button and dialog |
 | `app/_client/new-game-page.tsx` (+ css) | `NewGamePage` |
+| `app/_client/game-page.tsx` (+ css) | `GamePage`: load states, header with `Salir`, table |
+| `app/_client/game-state.ts` | `gameReducer`, `initialGameState`, `recordRounds` |
+| `app/_client/load-game.ts` | `loadGame` (no React) |
+| `app/_client/table-model.ts` | `TableModel`, `tableFromView`, `rowOrder` |
+| `app/_client/battlefield.tsx` (+ css) | `Battlefield` grid |
+| `app/_client/{hand,pawn,card-face,status-line}.tsx` (+ css), `suit-icon.tsx` | `Hand`, `Pawn`, `initialOf`, `CardFace`, `StatusLine`, `SuitIcon` |
+| `app/game/[id]/page.tsx` | Renders `GamePage` |
 | `app/globals.css` | Tokens, base styles of buttons, links, inputs, focus |
 | `app/{page,layout}.tsx` | Render `NewGamePage`; import `globals.css` |
 | `tests/ui/setup.ts` | Testing Library `cleanup` and `localStorage.clear()` after each test |
@@ -37,6 +45,8 @@ Branch `fedecasta-ai/milestone-4-playable-ui` (do not push).
 | `tests/ui/support/dialog.ts` | `stubDialog()` |
 | `tests/ui/{api,ids,slot,cards}.test.ts` | Core module tests |
 | `tests/ui/{new-game,rules-dialog}.test.tsx` | VC-501 to VC-505, VC-529 create part |
+| `tests/ui/support/games.ts` | `startGame(api, rounds, aiCount)`, `makeUpdate`, `seatsNamed` |
+| `tests/ui/{game-load,battlefield}.test.tsx`, `game-state.test.ts` | VC-506 to 512, 520, 524, 528 |
 | `tests/ui/smoke.test.tsx` | Create, read, move through `api.ts`; TSX and user-event in jsdom |
 | `tests/ui/static-rules.test.ts` | No `app/api` import from the UI; dependencies (node environment) |
 
@@ -87,6 +97,34 @@ inProcessApi(): { fetch, service, calls: RecordedCall[], failNext(...failures) }
 // RecordedCall: { method, path (with query), headers (lower case), body (parsed), init }
 // Failure: 'reject-before' | 'reject-after' | 'hang' | { status, body? } — queued, one per call
 ```
+
+## Game page
+
+```ts
+// game-state.ts
+type LoadState = { kind: 'loading' | 'ready' | 'no-access' | 'failed' } | { kind: 'lost'; status: 401|404|410 }
+interface GameState { load; update: PlayerUpdate | null; table: TableModel | null; roundPoints }
+type GameAction = { type: 'loading' | 'no-access' | 'load-failed' } | { type: 'lost'; status }
+  | { type: 'adopt'; update }   // ignores a lower version; view at once; records round points
+// roundPoints: Record<round, points by seat>
+
+// load-game.ts — checks the slot, then GET ?since=0; removes the own slot on 401/404/410
+loadGame(deps: ApiDeps & { storage() }, gameId, handedOver?): Promise<GameAction>
+
+// table-model.ts
+interface Cell { count: number; faces: Card[] | null }  // null = face down
+interface TableSeat { seat; name; handCount; cells: Cell[] /* by pile */ }
+interface TableModel { round; rounds; cardsPerPlayer; pileCount; dealer; toAct; player;
+  trumps: (Suit | null)[] /* by pile */; seats: TableSeat[] /* by seat */; hand; scores }
+
+<Battlefield table={TableModel} />
+<Hand cards={Card[]} />
+<StatusLine text={string} />
+<Pawn seat name />   <CardFace card />   <SuitIcon suit decorative? />
+```
+
+`GamePage` keys the inner component by game id, takes the kept update once into a ref, and re-runs
+the load effect when `attempt` changes (`Reintentar`).
 
 ## Styles
 

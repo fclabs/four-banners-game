@@ -1,0 +1,144 @@
+.field {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 3px;
+  border: 3px solid var(--felt-edge);
+  border-radius: 12px;
+  background: var(--felt);
+}
+
+/* With a fixed layout the first row sets the widths: the piles share what this column leaves. */
+.corner {
+  width: 56px;
+}
+
+.pile {
+  padding: 4px 0;
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  vertical-align: top;
+}
+
+.pile > span {
+  display: block;
+}
+
+.noTrump {
+  font-weight: 400;
+}
+
+.trump {
+  color: var(--card-black);
+  font-size: 1.25rem;
+}
+
+.redTrump {
+  color: var(--card-red);
+  font-size: 1.25rem;
+}
+
+.label {
+  padding: 4px 2px;
+  border-radius: 6px;
+  background: var(--surface);
+  vertical-align: middle;
+}
+
+.acting .label {
+  background: var(--highlight);
+}
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.name {
+  display: none;
+}
+
+.handCount {
+  font-size: 0.875rem;
+}
+
+.mark {
+  display: block;
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.cell {
+  padding: 0;
+  vertical-align: top;
+}
+
+.empty,
+.back {
+  min-height: 44px;
+  border-radius: 6px;
+}
+
+.empty {
+  background: var(--felt-edge);
+}
+
+.back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--card-face);
+  background: var(--card-back);
+  color: var(--card-face);
+  font-weight: 700;
+}
+
+.faces {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 28px;
+  border-radius: 6px;
+  background: var(--card-face);
+  font-size: 0.8125rem;
+}
+
+.position {
+  color: var(--muted);
+  font-size: 0.625rem;
+}
+
+@media (min-width: 768px) {
+  .corner {
+    width: 190px;
+  }
+
+  .banner {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+  }
+
+  .name {
+    display: block;
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

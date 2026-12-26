@@ -41,3 +41,17 @@
 - Context: the VCs ask for fake timers; Testing Library only advances them when `jest` exists.
 - Decision: `useFakeClock()` stubs `globalThis.jest.advanceTimersByTime`.
 - Rejected: real timers, and hand-written flush helpers.
+
+## D-008: One `adopt` action, and a table model separate from the view (Iteration 3)
+
+- Decision: the state keeps the adopted update and a `TableModel` derived from its view; the
+  components render only the model. Rival cells hold `faces: null` until revealed.
+- Consequences: Iteration 5 changes the model event by event, then replaces it with
+  `tableFromView(update.view)`.
+
+## D-009: The battlefield is a `<table>` (Iteration 3)
+
+- Decision: piles are column headers, seats are row headers, with a fixed layout so that six piles
+  fit 390 px. The row's accessible name is on a `role="img"` label inside the header, so that
+  `Reparte` and `Juega` stay readable next to it.
+- Also: the acting row has `aria-current="true"`, a highlight and the text `Juega`.

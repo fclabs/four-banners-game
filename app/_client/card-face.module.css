@@ -1,0 +1,15 @@
+.red,
+.black {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.red {
+  color: var(--card-red);
+}
+
+.black {
+  color: var(--card-black);
+}

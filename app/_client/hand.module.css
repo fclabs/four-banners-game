@@ -1,0 +1,32 @@
+/* Below 768 px six to a row, so twelve cards take two rows. */
+.hand {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(44px, 56px));
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  width: 100%;
+  min-height: 64px;
+  padding: 0;
+}
+
+/* A card that cannot be pressed still looks like a card. */
+.card:disabled {
+  background: var(--card-face);
+}
+
+@media (min-width: 768px) {
+  .hand {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .hand > li {
+    width: 56px;
+  }
+}
