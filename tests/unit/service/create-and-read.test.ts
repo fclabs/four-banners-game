@@ -34,7 +34,7 @@ describe('createGame', () => {
 
     expect(update.view.seats[0]).toEqual({ name: 'Ana', kind: 'human', strategy: null });
     for (const seat of update.view.seats.slice(1)) {
-      expect(seat).toMatchObject({ kind: 'ai', strategy: 'heuristic-v1' });
+      expect(seat).toMatchObject({ kind: 'ai', strategy: 'montecarlo-v1' });
     }
   });
 

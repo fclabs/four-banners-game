@@ -106,9 +106,9 @@ describe('getStrategy', () => {
     expect(getStrategy(name).name).toBe(name);
   });
 
-  it('defaults to the heuristic', () => {
-    expect(DEFAULT_STRATEGY).toBe('heuristic-v1');
-    expect(STRATEGY_NAMES).toEqual(['random-v1', 'heuristic-v1']);
+  it('defaults to the Monte Carlo strategy', () => {
+    expect(DEFAULT_STRATEGY).toBe('montecarlo-v1');
+    expect(STRATEGY_NAMES).toEqual(['random-v1', 'heuristic-v1', 'montecarlo-v1']);
   });
 
   it.each(['nope', 'constructor', ''])('rejects "%s"', (name) => {

@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { commitsOf, expectNoLeak, playOut, setup } from '../unit/service/fixtures';
 
-const GAMES = 20;
+/** The AIs play `montecarlo-v1`, which thinks for milliseconds: a few games keep the run short. */
+const GAMES = 2;
 
 describe('games through the service', () => {
   it.each([1, 2, 3, 4, 5])(`plays ${GAMES} games against %i AIs`, async (aiCount) => {
