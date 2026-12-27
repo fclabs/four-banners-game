@@ -56,7 +56,7 @@ function isView(view: unknown): boolean {
   return (
     (view.toAct === null || isNumber(view.toAct)) &&
     isArrayOf(view.seats, isSeat) &&
-    isArrayOf(view.trumps, isString) &&
+    isString(view.trump) &&
     isArrayOf(view.hand, isString) &&
     isArrayOf(view.piles, Array.isArray) &&
     isArrayOf(view.pileCounts, Array.isArray) &&

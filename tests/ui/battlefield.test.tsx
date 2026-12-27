@@ -31,21 +31,24 @@ const cells = (row: HTMLElement) => within(row).getAllByRole('cell');
 const fourSeats = seatsNamed('Ana', 'Bruno', 'Carla', 'Diego');
 
 describe('VC-510: piles and rows', () => {
-  it('has 6 piles for 12 cards, no trump on 5 and 6, and the player last', async () => {
-    await show(makeUpdate({ seats: fourSeats, pileCount: 6, cardsPerPlayer: 12, round: 10 }));
+  it('has 6 piles for 12 cards, the trump on each, and the player last', async () => {
+    await show(
+      makeUpdate({
+        seats: fourSeats,
+        pileCount: 6,
+        cardsPerPlayer: 12,
+        round: 10,
+        trump: 'H',
+      }),
+    );
 
-    expect(columns().map((column) => column.textContent)).toEqual([
-      'Pila 1',
-      'Pila 2',
-      'Pila 3',
-      'Pila 4',
-      'Pila 5Sin triunfo',
-      'Pila 6Sin triunfo',
-    ]);
-    const trumps = columns()
-      .slice(0, 4)
-      .map((column) => within(column).getByRole('img').getAttribute('aria-label'));
-    expect(trumps).toEqual(['picas', 'corazones', 'diamantes', 'tréboles']);
+    expect(columns().map((column) => column.textContent)).toEqual(
+      [1, 2, 3, 4, 5, 6].map((pile) => `Pila ${pile}`),
+    );
+    const trumps = columns().map((column) =>
+      within(column).getByRole('img').getAttribute('aria-label'),
+    );
+    expect(trumps).toEqual(Array.from({ length: 6 }, () => 'corazones'));
     expect(rows().map((row) => label(row).getAttribute('aria-label')!.split(',')[0])).toEqual([
       'Bruno',
       'Carla',

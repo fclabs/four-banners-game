@@ -55,7 +55,7 @@ One per seat, always with the player's initial so colour is not the only cue. Th
 ## 3. Battlefield
 
 - Piles are **columns**, players are **rows**, the human is the bottom row.
-- Each column is headed by a **banner** with the pile number and its trump suit, or "Sin triunfo".
+- Each column is headed by a **banner** with the pile number and the round's trump suit.
 - The number of columns follows the cards in the round (2 to 6).
 - Cards in a cell run top to bottom in position order, so the same position lines up across players. They overlap downwards, keeping position, rank, suit and pawn in sight.
 
@@ -109,7 +109,7 @@ Layout changes use CSS only. Touch targets are at least 44 px and there is no ho
 
 ## 7. Copy
 
-Spanish with voseo, all in one `copy.ts`. Main terms: Pila, Triunfo, Sin triunfo, Ronda, Planilla, Rivales, Colocar acá, Sale.
+Spanish with voseo, all in one `copy.ts`. Main terms: Pila, Triunfo, Ronda, Planilla, Rivales, Colocar acá, Sale.
 
 ## 8. Not covered by the mockups
 

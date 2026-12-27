@@ -22,7 +22,7 @@ const VIEW_FIELDS = [
   'pileCount',
   'dealer',
   'toAct',
-  'trumps',
+  'trump',
   'hand',
   'piles',
   'pileCounts',
@@ -58,7 +58,7 @@ describe('playMatch', () => {
 });
 
 describe('deals', () => {
-  /** The trumps and dealt hands of every round, as seen by `strategy` at all seats. */
+  /** The trump and dealt hands of every round, as seen by `strategy` at all seats. */
   function deals(strategy: AIStrategy, players: number): string[] {
     const seen: string[] = [];
     const watching: AIStrategy = {
@@ -66,7 +66,7 @@ describe('deals', () => {
       choose(view, moves, rng, knowledge) {
         // Nothing placed by this seat yet: the hand is as dealt.
         if (view.piles.every((pile) => pile.length === 0)) {
-          seen.push(JSON.stringify([view.round, view.seat, view.trumps, view.hand]));
+          seen.push(JSON.stringify([view.round, view.seat, view.trump, view.hand]));
         }
         return strategy.choose(view, moves, rng, knowledge);
       },

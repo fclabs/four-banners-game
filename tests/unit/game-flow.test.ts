@@ -11,7 +11,7 @@ const ROUNDS: Record<number, number> = { 2: 10, 3: 10, 4: 10, 5: 7, 6: 6 };
 
 const EVENT_FIELDS: Record<GameEvent['type'], string[]> = {
   'game-started': ['gameId', 'seats', 'roundSizes'],
-  'round-started': ['round', 'dealer', 'cardsPerPlayer', 'pileCount', 'trumps'],
+  'round-started': ['round', 'dealer', 'cardsPerPlayer', 'pileCount', 'trump'],
   'card-placed': ['seat', 'pile', 'position'],
   'pile-revealed': ['pile', 'cards', 'leader', 'leadSuit', 'trump'],
   'position-resolved': ['pile', 'position', 'winner'],
@@ -32,7 +32,7 @@ function roundStarted(state: GameState): GameEvent {
     dealer: state.dealer,
     cardsPerPlayer: cards,
     pileCount: state.piles.length,
-    trumps: state.trumps,
+    trump: state.trump,
   };
 }
 
@@ -50,7 +50,7 @@ function expectedEvents({ before, move, state }: GameStep): GameEvent[] {
 
   let leader = (before!.dealer + 1) % seats;
   const points = before!.seats.map(() => 0);
-  const battle = resolveBattle(piles, before!.trumps, leader);
+  const battle = resolveBattle(piles, before!.trump, leader);
   for (const [index, cards] of piles.entries()) {
     const result = battle.piles[index]!;
     events.push({
@@ -59,7 +59,7 @@ function expectedEvents({ before, move, state }: GameStep): GameEvent[] {
       cards,
       leader,
       leadSuit: suitOf(cards[leader]![0]!),
-      trump: before!.trumps[index] ?? null,
+      trump: before!.trump,
     });
     const longest = Math.max(...cards.map((own) => own.length));
     expect(result.positions).toHaveLength(longest);

@@ -6,7 +6,7 @@ A card game of hidden positioning and battles.
 
 - **Players:** 2 to 8 (probably best with 3 to 5)
 - **Goal:** have the most points after the final round
-- **Cards:** a French-suited deck without jokers. Remove the four 2s, which become the **trumps**. The other 48 cards are the playing deck.
+- **Cards:** a French-suited deck without jokers. Remove the four 2s, which are only used to choose the **trump**. The other 48 cards are the playing deck.
 - **Ranking, high to low:** A K Q J 10 9 8 7 6 5 4 3
 
 ## Rounds
@@ -20,13 +20,13 @@ Choose the first dealer at random. Round 1 has 3 cards each, and each new round 
 | 6 | 8 | 6 |
 | 7 or 8 | 6 | 4 |
 
-Each round has three parts: trump setup, positioning and battle.
+Each round has three parts: deal and trump, positioning and battle.
 
-## Part 1: Trump setup
+## Part 1: Deal and trump
 
-1. Shuffle the four 2s and place them face up in a row. From left to right, they are trumps #1 to #4.
-2. Trump #1 applies to pile 1, #2 to pile 2, and so on. Piles 5 and 6 have **no trump**. If there are fewer than four piles, the extra trumps are not used.
-3. Shuffle the playing deck and deal the hands. Undealt cards stay face down and are not used this round.
+1. Shuffle the playing deck and deal the hands. Undealt cards stay face down and are not used this round.
+2. Once the hands are dealt, shuffle the four 2s and turn one face up. Its suit is the **trump**.
+3. The trump applies to every pile and does not change until the next round.
 
 ## Part 2: Positioning
 
@@ -53,8 +53,8 @@ Resolve the piles in order, starting with pile 1.
    - The highest **trump** wins.
    - If there is no trump, the highest card of the **lead suit** wins.
    - If there is neither, nobody scores.
-   - A player with no card there loses that position. If only one player has a card, they win it with any suit.
-4. Each position won is worth **1 point**. There is no bonus for winning the pile.
+   - A player with no card there loses that position.
+4. A position is worth **1 point** only if the winning card beat at least one other card. If only one player has a card there, nobody scores it, whatever its suit. There is no bonus for winning the pile.
 5. Whoever won the most points in the pile leads the next one. If tied, the tied player who won the latest position leads.
 
 ### Example

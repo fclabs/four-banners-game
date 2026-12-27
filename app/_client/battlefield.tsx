@@ -152,7 +152,7 @@ export function Battlefield({ table, placing }: { table: TableModel; placing: Pl
       <thead>
         <tr>
           <td className={styles.corner} />
-          {table.trumps.map((trump, pile) => (
+          {Array.from({ length: table.pileCount }, (_, pile) => (
             <th
               key={pile}
               scope="col"
@@ -160,11 +160,13 @@ export function Battlefield({ table, placing }: { table: TableModel; placing: Pl
               data-resolving={table.battle?.pile === pile + 1 || undefined}
             >
               <span>{COPY.game.pile(pile + 1)}</span>
-              {trump === null ? (
-                <span className={styles.noTrump}>{COPY.game.noTrump}</span>
-              ) : (
-                <span className={trump === 'H' || trump === 'D' ? styles.redTrump : styles.trump}>
-                  <SuitIcon suit={trump} />
+              {table.trump !== null && (
+                <span
+                  className={
+                    table.trump === 'H' || table.trump === 'D' ? styles.redTrump : styles.trump
+                  }
+                >
+                  <SuitIcon suit={table.trump} />
                 </span>
               )}
             </th>

@@ -41,8 +41,8 @@ export interface GameState {
   /** From 1. Fixes the cards per player and the pile count. */
   round: number;
   dealer: number;
-  /** Suits of the four 2s, trump #1 first. */
-  trumps: Suit[];
+  /** The trump suit of every pile this round. */
+  trump: Suit;
   /** `hands[seat]`, in hand order. */
   hands: Card[][];
   /** `piles[pile][seat]`, in position order. */
@@ -57,7 +57,7 @@ export interface PileResult {
   pile: number;
   leader: number;
   leadSuit: Suit;
-  trump: Suit | null;
+  trump: Suit;
   positions: { position: number; winner: number | null }[];
   /** Per seat, this pile. */
   points: number[];
@@ -82,7 +82,7 @@ export interface TableView {
   pileCount: number;
   dealer: number;
   toAct: number | null;
-  trumps: Suit[];
+  trump: Suit;
   /** Own hand. */
   hand: Card[];
   /** Own piles: `piles[pile][position]`. */
@@ -111,7 +111,7 @@ export type GameEvent =
       dealer: number;
       cardsPerPlayer: number;
       pileCount: number;
-      trumps: Suit[];
+      trump: Suit;
     }
   | { type: 'card-placed'; seat: number; pile: number; position: number }
   | {
@@ -121,7 +121,7 @@ export type GameEvent =
       cards: Card[][];
       leader: number;
       leadSuit: Suit;
-      trump: Suit | null;
+      trump: Suit;
     }
   | { type: 'position-resolved'; pile: number; position: number; winner: number | null }
   | { type: 'pile-completed'; pile: number; points: number[]; nextLeader: number | null }
@@ -150,7 +150,7 @@ export interface RevealedPile {
   round: number;
   /** From 1. */
   pile: number;
-  trump: Suit | null;
+  trump: Suit;
   leader: number;
   leadSuit: Suit;
   /** By seat. */
@@ -162,5 +162,5 @@ export interface Knowledge {
   /** Past rounds, oldest first. */
   history: RevealedPile[];
   /** The engine's battle resolution, handed over because players may not import the engine. */
-  resolveBattle(piles: Card[][][], trumps: Suit[], leader: number): BattleResult;
+  resolveBattle(piles: Card[][][], trump: Suit, leader: number): BattleResult;
 }

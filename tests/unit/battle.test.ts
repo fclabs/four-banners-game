@@ -3,11 +3,10 @@ import { SUITS, type Card, type Suit } from '@/src/domain/cards';
 import { resolveBattle } from '@/src/engine/battle';
 import { deepFreeze } from '../support/freeze';
 
-// Trumps of piles 1 to 4.
-const TRUMPS: Suit[] = ['H', 'S', 'D', 'C'];
+const TRUMP: Suit = 'H';
 
-function winnersOf(pile: Card[][], trumps: Suit[], leader = 0): (number | null)[] {
-  return resolveBattle([pile], trumps, leader).piles[0]!.positions.map((p) => p.winner);
+function winnersOf(pile: Card[][], trump: Suit = TRUMP, leader = 0): (number | null)[] {
+  return resolveBattle([pile], trump, leader).piles[0]!.positions.map((p) => p.winner);
 }
 
 describe('resolveBattle', () => {
@@ -22,7 +21,7 @@ describe('resolveBattle', () => {
       [['AC'], ['3D'], ['4D']],
     ];
 
-    expect(resolveBattle(piles, TRUMPS, ana)).toEqual({
+    expect(resolveBattle(piles, TRUMP, ana)).toEqual({
       piles: [
         {
           pile: 1,
@@ -40,9 +39,9 @@ describe('resolveBattle', () => {
         {
           pile: 2,
           leader: carla,
-          // Carla's diamond sets the lead suit; the trump of pile 2 (spades) is not played.
+          // Carla's diamond sets the lead suit; no heart is played.
           leadSuit: 'D',
-          trump: 'S',
+          trump: 'H',
           positions: [{ position: 1, winner: carla }],
           points: [0, 0, 1],
           nextLeader: null,
@@ -52,29 +51,29 @@ describe('resolveBattle', () => {
     });
   });
 
-  it('gives a lone card its position, whatever its suit', () => {
-    const pile: Card[][] = [['3S'], ['4S', '3D']];
-    expect(winnersOf(pile, TRUMPS)).toEqual([1, 1]);
+  it.each<[string, Card]>([
+    ['the trump suit', '3H'],
+    ['the lead suit', '3S'],
+    ['another suit', '3D'],
+  ])('gives nobody a lone card of %s', (_, card) => {
+    // Position 2 holds only seat 1's card.
+    expect(winnersOf([['3C'], ['4C', card]])).toEqual([1, null]);
   });
 
   it('lets a low trump beat a higher card of the lead suit, and picks the highest trump', () => {
-    expect(winnersOf([['AS'], ['3H'], ['KS']], TRUMPS)).toEqual([1]);
-    expect(winnersOf([['AS'], ['9H'], ['10H']], TRUMPS)).toEqual([2]);
+    expect(winnersOf([['AS'], ['3H'], ['KS']])).toEqual([1]);
+    expect(winnersOf([['AS'], ['9H'], ['10H']])).toEqual([2]);
   });
 
-  it.each(SUITS)('uses none of the four trumps in piles 5 and 6 (lead suit %s)', (lead) => {
-    // Seat 0 wins two lone positions in each of piles 1 to 4, so it still leads piles 5 and 6.
-    const filler: Card[][] = [['3S', '4S', '5S'], ['6S'], ['7S'], ['8S']];
-    const others = SUITS.filter((suit) => suit !== lead).map((suit): Card[] => [`A${suit}`]);
-    const target: Card[][] = [[`3${lead}`], ...others];
-    const { piles } = resolveBattle([filler, filler, filler, filler, target, target], TRUMPS, 0);
+  it.each(SUITS)('applies the trump to all six piles (%s)', (trump) => {
+    const lead: Suit = trump === 'S' ? 'H' : 'S';
+    // Seat 0 leads every pile with a high card; seat 1 answers with the lowest trump.
+    const pile: Card[][] = [[`A${lead}`], [`3${trump}`]];
+    const { piles } = resolveBattle([pile, pile, pile, pile, pile, pile], trump, 1);
 
-    expect(
-      piles.slice(4).map((p) => [p.leader, p.leadSuit, p.trump, p.positions[0]!.winner]),
-    ).toEqual([
-      [0, lead, null, 0],
-      [0, lead, null, 0],
-    ]);
+    expect(piles.map((p) => [p.trump, p.positions[0]!.winner])).toEqual(
+      Array.from({ length: 6 }, () => [trump, 1]),
+    );
   });
 
   describe('next leader', () => {
@@ -87,10 +86,23 @@ describe('resolveBattle', () => {
         ['4S', '4S', '5S'],
         ['5S', '6S', '4D'],
       ];
-      const [first] = resolveBattle([pile, lastPile], TRUMPS, 0).piles;
+      const [first] = resolveBattle([pile, lastPile], TRUMP, 0).piles;
 
       expect(first!.positions.map((p) => p.winner)).toEqual([0, 2, 1]);
       expect(first!.points).toEqual([1, 1, 1]);
+      expect(first!.nextLeader).toBe(1);
+    });
+
+    it('ignores a later position that only one seat reaches', () => {
+      const pile: Card[][] = [
+        ['AS', '3S'],
+        ['4S', '4S', 'AS'],
+      ];
+      const lastOfTwo: Card[][] = [['3C'], ['4C']];
+      const [first] = resolveBattle([pile, lastOfTwo], TRUMP, 0).piles;
+
+      expect(first!.positions.map((p) => p.winner)).toEqual([0, 1, null]);
+      expect(first!.points).toEqual([1, 1]);
       expect(first!.nextLeader).toBe(1);
     });
 
@@ -100,7 +112,7 @@ describe('resolveBattle', () => {
         ['4S', '4S', '5S'],
         ['5S', '6S', '4S'],
       ];
-      const [first] = resolveBattle([pile, lastPile], TRUMPS, 0).piles;
+      const [first] = resolveBattle([pile, lastPile], TRUMP, 0).piles;
 
       expect(first!.positions.map((p) => p.winner)).toEqual([0, 0, 1]);
       expect(first!.points).toEqual([2, 1, 0]);
@@ -109,20 +121,19 @@ describe('resolveBattle', () => {
   });
 
   const pile: Card[][] = [['3S'], ['4S']];
-  it.each<[string, Card[][][], Suit[], number]>([
-    ['no piles', [], TRUMPS, 0],
-    ['a pile with a seat missing', [pile, [['5S']]], TRUMPS, 0],
-    ['a pile with a seat too many', [pile, [['5S'], ['6S'], ['7S']]], TRUMPS, 0],
-    ['an empty list in pile 1', [[['3S'], []]], TRUMPS, 0],
-    ['an empty list in a later pile', [pile, [[], ['5S']]], TRUMPS, 0],
-    ['one seat', [[['3S']]], TRUMPS, 0],
-    ['three trumps', [pile], ['H', 'S', 'D'], 0],
-    ['five trumps', [pile], [...TRUMPS, 'H'], 0],
-    ['a negative leader', [pile], TRUMPS, -1],
-    ['a leader past the last seat', [pile], TRUMPS, 2],
-    ['a fractional leader', [pile], TRUMPS, 0.5],
-  ])('throws RangeError for %s', (_, piles, trumps, leader) => {
-    expect(() => resolveBattle(piles, trumps, leader)).toThrow(RangeError);
+  it.each<[string, Card[][][], Suit, number]>([
+    ['no piles', [], TRUMP, 0],
+    ['a pile with a seat missing', [pile, [['5S']]], TRUMP, 0],
+    ['a pile with a seat too many', [pile, [['5S'], ['6S'], ['7S']]], TRUMP, 0],
+    ['an empty list in pile 1', [[['3S'], []]], TRUMP, 0],
+    ['an empty list in a later pile', [pile, [[], ['5S']]], TRUMP, 0],
+    ['one seat', [[['3S']]], TRUMP, 0],
+    ['a trump that is no suit', [pile], 'X' as Suit, 0],
+    ['a negative leader', [pile], TRUMP, -1],
+    ['a leader past the last seat', [pile], TRUMP, 2],
+    ['a fractional leader', [pile], TRUMP, 0.5],
+  ])('throws RangeError for %s', (_, piles, trump, leader) => {
+    expect(() => resolveBattle(piles, trump, leader)).toThrow(RangeError);
   });
 
   it('does not change its input', () => {
@@ -135,7 +146,7 @@ describe('resolveBattle', () => {
     ];
     const before = structuredClone(piles);
 
-    expect(() => resolveBattle(deepFreeze(piles), deepFreeze([...TRUMPS]), 0)).not.toThrow();
+    expect(() => resolveBattle(deepFreeze(piles), TRUMP, 0)).not.toThrow();
     expect(piles).toEqual(before);
   });
 });

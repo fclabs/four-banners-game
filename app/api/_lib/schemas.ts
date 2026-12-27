@@ -70,7 +70,7 @@ const PlayerViewSchema = z.strictObject({
   pileCount: ordinal,
   dealer: count,
   toAct: count.nullable(),
-  trumps: z.array(SuitSchema),
+  trump: SuitSchema,
   hand: z.array(CardSchema),
   piles: z.array(z.array(CardSchema)),
   pileCounts: z.array(z.array(count)),

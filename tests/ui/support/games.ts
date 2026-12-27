@@ -50,7 +50,7 @@ export function makeUpdate(view: Partial<PlayerUpdate['view']> = {}, version = 1
       pileCount,
       dealer: 1,
       toAct: 0,
-      trumps: ['S', 'H', 'D', 'C'],
+      trump: 'S',
       hand: ['AS', '10H', '4C'],
       piles: Array.from({ length: pileCount }, () => []),
       pileCounts: seats.map(() => Array.from({ length: pileCount }, () => 0)),

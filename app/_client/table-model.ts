@@ -47,8 +47,8 @@ export interface TableModel {
   toAct: number | null;
   /** The player's seat. */
   player: number;
-  /** By pile: `null` where there is no trump. */
-  trumps: (Suit | null)[];
+  /** The round's trump suit; `null` before the first deal. */
+  trump: Suit | null;
   /** By seat. */
   seats: TableSeat[];
   /** The player's hand. */
@@ -75,7 +75,7 @@ export function tableFromView(view: PlayerUpdate['view']): TableModel {
     dealer: view.dealer,
     toAct: view.toAct,
     player: view.seat,
-    trumps: piles.map((pile) => view.trumps[pile] ?? null),
+    trump: view.trump,
     seats: view.seats.map(({ name }, seat) => ({
       seat,
       name,
@@ -105,7 +105,7 @@ export function emptyTable(view: PlayerUpdate['view'], rounds = view.rounds): Ta
     dealer: view.dealer,
     toAct: null,
     player: view.seat,
-    trumps: [],
+    trump: null,
     seats: view.seats.map(({ name }, seat) => ({ seat, name, handCount: 0, cells: [] })),
     hand: [],
     scores: view.seats.map(() => 0),

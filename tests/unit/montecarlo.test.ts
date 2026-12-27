@@ -17,6 +17,7 @@ import { deepFreeze } from '../support/freeze';
 import { seatsFor } from '../support/random-game';
 
 const montecarlo = getStrategy('montecarlo-v1');
+const heuristic = getStrategy('heuristic-v1');
 const knowledge = { history: [], resolveBattle };
 
 function opening(players: number) {
@@ -68,9 +69,9 @@ describe('montecarlo-v1', () => {
     expect(montecarlo.choose(view, only, rng, knowledge)).toBe(only[0]);
   });
 
-  it('VC-804: takes the position that no rival can win back', () => {
-    // The last card of a two-pile round. The ace of the first pile's trump suit beats whatever the
-    // rival has at its second position; in the second pile it would meet no rival card at all.
+  it.each([montecarlo, heuristic])('VC-909: $name plays where there is a card to beat', (ai) => {
+    // The last card of a two-pile round. The ace of trumps beats whatever the rival has at its
+    // second position of pile 1; in pile 2 it would meet no rival card and score nothing.
     const view: PlayerView = {
       gameId: 'game-1',
       seat: 0,
@@ -82,7 +83,7 @@ describe('montecarlo-v1', () => {
       pileCount: 2,
       dealer: 1,
       toAct: 0,
-      trumps: ['H', 'D'],
+      trump: 'H',
       hand: ['AH'],
       piles: [['3S'], ['AD']],
       pileCounts: [
@@ -95,7 +96,7 @@ describe('montecarlo-v1', () => {
     };
     const moves = [move('AH', 2), move('AH', 1)];
 
-    expect(montecarlo.choose(view, moves, deriveRng('mc-1', 'ai'), knowledge)).toBe(moves[1]);
+    expect(ai.choose(view, moves, deriveRng('mc-1', 'ai'), knowledge)).toBe(moves[1]);
   });
 
   it.each([2, 4, 6])('VC-805: samples rival hands that fit the view, %i players', (players) => {
