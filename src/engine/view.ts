@@ -23,7 +23,7 @@ export function tableViewFor(state: GameState, seat: number): TableView {
     pileCount: pileCount(cards),
     dealer: state.dealer,
     toAct: currentActor(state),
-    trumps: [...state.trumps],
+    trump: state.trump,
     hand: [...state.hands[seat]!],
     piles: state.piles.map((pile) => [...pile[seat]!]),
     pileCounts: state.seats.map((_, other) => state.piles.map((pile) => pile[other]!.length)),

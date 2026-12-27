@@ -1,3 +1,4 @@
+import { ENGINE_VERSION } from '@/src/domain/rules';
 // A service on a memory store, helpers to play and save games, and the BR-401 response check.
 import { createHash } from 'node:crypto';
 import { expect } from 'vitest';
@@ -42,7 +43,7 @@ export async function saveGame(
     gameId = 'a'.repeat(26),
     seats = seatsWith('random-v1', 3),
     seed = 'saved-seed',
-    engineVersion = 1,
+    engineVersion = ENGINE_VERSION,
     advance = true,
   } = options;
   const at = '2026-12-25T10:00:00.000Z';

@@ -62,7 +62,7 @@ export function applyEvent(
         pileCount: event.pileCount,
         dealer: event.dealer,
         toAct: null,
-        trumps: piles.map((pile) => event.trumps[pile] ?? null),
+        trump: event.trump,
         seats: table.seats.map((row) => ({
           ...row,
           handCount: event.cardsPerPlayer,

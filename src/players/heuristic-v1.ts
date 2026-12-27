@@ -49,7 +49,7 @@ function reachChance(
 
 /** Returns the chance that `card` wins position `position` (from 0) of pile `pile` (from 0). */
 function winEstimator(view: PlayerView): (card: Card, pile: number, position: number) => number {
-  const { seat, hand, piles, trumps, pileCounts, handCounts, pileCount } = view;
+  const { seat, hand, piles, trump, pileCounts, handCounts, pileCount } = view;
   const known = new Set<Card>([...hand, ...piles.flat()]);
   const unseen = DECK.filter((card) => !known.has(card));
   const rivals = handCounts.map((_, other) => other).filter((other) => other !== seat);
@@ -64,9 +64,9 @@ function winEstimator(view: PlayerView): (card: Card, pile: number, position: nu
   );
 
   /** The chance that a card a rival holds at the same position beats `card`. */
-  const beatenBy = (card: Card, lead: Suit, trump: Suit | null): number => {
+  const beatenBy = (card: Card, lead: Suit): number => {
     const suit = suitOf(card);
-    // Neither trump nor lead suit: it only wins when nobody else has a card there.
+    // Neither trump nor lead suit: any card there leaves it without the point.
     if (suit !== trump && suit !== lead) {
       return 1;
     }
@@ -77,13 +77,17 @@ function winEstimator(view: PlayerView): (card: Card, pile: number, position: nu
   };
 
   return (card, pile, position) => {
-    const trump = trumps[pile] ?? null;
     // Only the leader of pile 1 knows a lead suit in advance: that of its first card there.
     const first = piles[pile]![0] ?? (position === 0 ? card : undefined);
     const leads = pile === 0 && leadsFirstPile && first !== undefined ? [suitOf(first)] : SUITS;
     return average(leads, (lead) => {
-      const chance = beatenBy(card, lead, trump);
-      return reach[pile]![position]!.reduce((product, has) => product * (1 - has * chance), 1);
+      const chance = beatenBy(card, lead);
+      const rivalsThere = reach[pile]![position]!;
+      // No rival card beats mine, less the case where no rival has a card: that scores nothing.
+      return (
+        rivalsThere.reduce((product, has) => product * (1 - has * chance), 1) -
+        rivalsThere.reduce((product, has) => product * (1 - has), 1)
+      );
     });
   };
 }

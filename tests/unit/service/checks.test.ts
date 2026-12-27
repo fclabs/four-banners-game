@@ -92,7 +92,7 @@ describe('check order', () => {
   });
 
   it.each([
-    ['another engine version', { engineVersion: 2 }],
+    ['another engine version', { engineVersion: 1 }],
     ['an unregistered strategy', { seats: seatsWith('gone-v1', 3), advance: false }],
   ])('refuses a game with %s after the token (VC-420)', async (_, options) => {
     const game = setup();
@@ -109,7 +109,7 @@ describe('check order', () => {
 
   it('checks token and support even when the commit cannot be read', async () => {
     const game = setup();
-    await saveGame(game, { engineVersion: 2 });
+    await saveGame(game, { engineVersion: 1 });
     await overwriteCommit(game);
 
     await expectBoth(game, ID, TOKEN, GameUnsupported);

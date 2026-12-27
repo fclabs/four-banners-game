@@ -14,7 +14,7 @@ A game has 2 to 6 seats, numbered 0 to N−1. The player to the left of seat `s`
 Rounds, piles and positions are numbered from 1 (in arrays, index 0 is number 1).
 
 - **Setup.** The first dealer is drawn at random; the deal then passes one seat left each round.
-- **Deal.** Round `r` deals `r + 2` cards to each player and sets the four trump suits. The largest
+- **Deal.** Round `r` deals `r + 2` cards to each player and then draws the trump suit. The largest
   hand is 12 cards for 2 to 4 players (10 rounds), 9 for 5 (7 rounds) and 8 for 6 (6 rounds).
 - **Positioning.** Starting left of the dealer, seats take turns placing one card in one of their
   own piles. The engine offers only placements after which every pile can still end non-empty.
@@ -24,8 +24,8 @@ Rounds, piles and positions are numbered from 1 (in arrays, index 0 is number 1)
   piles remain.
 
 Cards are strings of rank then suit, such as `10H` or `QS`; suits are `S`, `H`, `D`, `C`. Hands are
-kept ordered by suit in that order, then from A down to 3. The four 2s are never dealt: `trumps` is
-a list of suits, the first one applying to pile 1. Piles 5 and 6 have no trump.
+kept ordered by suit in that order, then from A down to 3. The four 2s are never dealt: `trump` is
+the one suit that trumps every pile of the round.
 
 ## Public API
 
@@ -39,7 +39,7 @@ Import the functions from `@/src/engine`, the data types from `@/src/domain/type
 | `legalMoves(state, seat)`             | Moves `{ id, card, pile }`, ordered by hand place, then pile |
 | `applyMove(state, seat, moveId)`      | `{ state, events }` after the placement                     |
 | `tableViewFor(state, seat)`           | What that seat may see                                      |
-| `resolveBattle(piles, trumps, leader)` | Winners, points and leaders, pile by pile                  |
+| `resolveBattle(piles, trump, leader)`  | Winners, points and leaders, pile by pile                  |
 | `rankScores(scores)`                  | `{ seat, score, place }[]`, best first                      |
 | `deriveRng(seed, ...labels)`          | A seeded random stream                                      |
 
@@ -78,17 +78,17 @@ console.log(events.at(-1));
 ### Battles on their own
 
 `resolveBattle` can be used without a game. `piles[pile][seat]` is that seat's cards in that pile
-in position order, `trumps` has four suits and `leader` leads pile 1. The result has `points` per
+in position order, `trump` is the trump suit and `leader` leads pile 1. The result has `points` per
 seat and, for each pile, its `leader`, `leadSuit`, `trump`, the winner of each position (`null`
 when nobody wins), the pile's `points` and the `nextLeader` (`null` on the last pile).
 
 The highest trump wins a position; without a trump, the highest card of the lead suit; with
-neither, nobody. A player with the only card at a position wins it whatever its suit. The next pile
+neither, nobody. Nobody wins a position with only one card: a point needs a card to beat. The next pile
 is led by whoever won most points in this one, and among tied players by the one that won the
 latest position.
 
 `resolveBattle` checks only the shape of its input (at least one pile and two seats, one non-empty
-list per seat in every pile, four trumps, a valid leader), not whether the cards could come from a
+list per seat in every pile, a trump suit, a valid leader), not whether the cards could come from a
 real game.
 
 ### Errors
@@ -108,7 +108,7 @@ real game.
 | `type`              | Fields                                                           |
 | ------------------- | ---------------------------------------------------------------- |
 | `game-started`      | `gameId`, `seats`, `roundSizes` (cards per player, each round)   |
-| `round-started`     | `round`, `dealer`, `cardsPerPlayer`, `pileCount`, `trumps`       |
+| `round-started`     | `round`, `dealer`, `cardsPerPlayer`, `pileCount`, `trump`        |
 | `card-placed`       | `seat`, `pile`, `position`                                       |
 | `pile-revealed`     | `pile`, `cards` (by seat), `leader`, `leadSuit`, `trump`         |
 | `position-resolved` | `pile`, `position`, `winner`                                     |
@@ -137,7 +137,7 @@ place is skipped: 1, 1, 3.
 | `round`, `rounds`                      | Current round and how many there are      |
 | `cardsPerPlayer`, `pileCount`, `dealer` | This round's setup                       |
 | `toAct`                                | The seat to move, or `null`               |
-| `trumps`                               | Trump suits, pile 1 first                 |
+| `trump`                                | The round's trump suit                    |
 | `hand`                                 | Own hand                                  |
 | `piles`                                | Own piles: `piles[pile][position]`        |
 | `pileCounts`, `handCounts`             | Card counts for every seat                |
@@ -147,7 +147,7 @@ place is skipped: 1, 1, 3.
 A view holds no other seat's cards, no undealt card and no seed. Seats carry only `name`, `kind`
 and `strategy`: any other property passed to `createGame` is dropped from state, events and views,
 so keep such data (a token, say) elsewhere. After the game ends, a view still shows the last
-round: its own piles, the order of placements, the dealer and the trumps.
+round: its own piles, the order of placements, the dealer and the trump.
 
 ## Randomness and determinism
 
@@ -160,9 +160,9 @@ All randomness comes from `deriveRng(seed, ...labels)`, which gives an `Rng` wit
 xoshiro128** generator; `int` uses rejection sampling and `shuffle` is Fisher–Yates.
 
 - The first dealer is `deriveRng(seed, 'dealer').int(0, N − 1)`.
-- Each round uses `deriveRng(seed, 'deal', round)`: it shuffles the suits to give the trumps, then
-  shuffles the 48-card deck (suits `S`, `H`, `D`, `C`, ranks 3 to A in each). Card `k` of the deck,
-  from 0, goes to seat `(dealer + 1 + k) % N` until every hand is full.
+- Each round uses `deriveRng(seed, 'deal', round)`: it shuffles the 48-card deck (suits `S`, `H`,
+  `D`, `C`, ranks 3 to A in each), then draws the trump as `SUITS[int(0, 3)]`. Card `k` of the
+  deck, from 0, goes to seat `(dealer + 1 + k) % N` until every hand is full.
 
 Changing any of this changes the games that existing seeds produce. In production the seed must be
 secret and unpredictable, since anyone who knows it knows every hand; the caller generates it.

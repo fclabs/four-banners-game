@@ -46,7 +46,7 @@ export const GameStateSchema = z.strictObject({
   phase: z.enum(['positioning', 'game-over']),
   round: ordinal,
   dealer: count,
-  trumps: z.array(SuitSchema),
+  trump: SuitSchema,
   hands: z.array(z.array(CardSchema)),
   piles: z.array(z.array(z.array(CardSchema))),
   placements: z.array(z.strictObject({ seat: count, pile: ordinal })),
@@ -66,7 +66,7 @@ export const GameEventSchema = z.discriminatedUnion('type', [
     dealer: count,
     cardsPerPlayer: ordinal,
     pileCount: ordinal,
-    trumps: z.array(SuitSchema),
+    trump: SuitSchema,
   }),
   z.strictObject({
     type: z.literal('card-placed'),
@@ -80,7 +80,7 @@ export const GameEventSchema = z.discriminatedUnion('type', [
     cards: z.array(z.array(CardSchema)),
     leader: count,
     leadSuit: SuitSchema,
-    trump: SuitSchema.nullable(),
+    trump: SuitSchema,
   }),
   z.strictObject({
     type: z.literal('position-resolved'),
@@ -109,7 +109,7 @@ export const GameEventSchema = z.discriminatedUnion('type', [
 export const RevealedPileSchema = z.strictObject({
   round: ordinal,
   pile: ordinal,
-  trump: SuitSchema.nullable(),
+  trump: SuitSchema,
   leader: count,
   leadSuit: SuitSchema,
   cards: z.array(z.array(CardSchema)),

@@ -1,3 +1,4 @@
+import { ENGINE_VERSION } from '@/src/domain/rules';
 import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -221,13 +222,13 @@ describe('unknown game (VC-419)', () => {
 
 describe('unsupported game (VC-420)', () => {
   it.each([
-    ['another engine version', { engineVersion: 2 }],
+    ['another engine version', { engineVersion: 1 }],
     ['an unregistered strategy', { seats: undefined, strategy: 'gone-v1' }],
   ])('answers 410 to %s and saves nothing', async (_, options) => {
     const api = harness();
     const setup = { ...api, store: api.store as never };
     const gameId = await saveGame(setup, {
-      engineVersion: 'engineVersion' in options ? options.engineVersion : 1,
+      engineVersion: 'engineVersion' in options ? options.engineVersion : ENGINE_VERSION,
       advance: false,
       ...('strategy' in options
         ? {

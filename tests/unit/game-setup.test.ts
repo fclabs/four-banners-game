@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DECK, sortHand, type Card, type Suit } from '@/src/domain/cards';
+import { DECK, SUITS, sortHand, type Card } from '@/src/domain/cards';
 import type { GameState } from '@/src/domain/types';
 import { SetupError, applyMove, createGame, deriveRng, legalMoves } from '@/src/engine';
 import { playRandomGame, seatsFor } from '../support/random-game';
@@ -63,30 +63,31 @@ describe('createGame', () => {
 /** The deal of a round, worked out from the random streams alone. */
 function expectedDeal(seed: string, players: number, round: number, dealer: number) {
   const rng = deriveRng(seed, 'deal', round);
-  const trumps = rng.shuffle(['2S', '2H', '2D', '2C']).map((two) => two[1] as Suit);
   const deck = rng.shuffle(DECK);
   const hands = Array.from({ length: players }, (): Card[] => []);
   for (let k = 0; k < players * (round + 2); k++) {
     hands[(dealer + 1 + k) % players]!.push(deck[k]!);
   }
-  return { trumps, hands: hands.map(sortHand) };
+  // Drawn once the hands are dealt.
+  const trump = SUITS[rng.int(0, 3)]!;
+  return { trump, hands: hands.map(sortHand) };
 }
 
 describe('dealing', () => {
-  it('draws the dealer, trumps and hands of round 1 from the seed', () => {
+  it('draws the dealer, hands and trump of round 1 from the seed', () => {
     const { state } = createGame({ gameId: 'g', seats: seatsFor(3), seed: 'fixture' });
     const dealer = deriveRng('fixture', 'dealer').int(0, 2);
 
     expect(state.dealer).toBe(dealer);
-    expect({ trumps: state.trumps, hands: state.hands }).toEqual(
+    expect({ trump: state.trump, hands: state.hands }).toEqual(
       expectedDeal('fixture', 3, 1, dealer),
     );
     expect(state.dealer).toBe(2);
-    expect(state.trumps).toEqual(['D', 'C', 'H', 'S']);
+    expect(state.trump).toBe('H');
     expect(state.hands).toEqual([
-      ['JS', '7H', '5D'],
-      ['9S', '5H', '7D'],
-      ['QD', 'AC', 'KC'],
+      ['7H', 'JD', 'AC'],
+      ['AD', 'KD', '3C'],
+      ['KS', '3S', '7C'],
     ]);
   });
 
@@ -101,7 +102,7 @@ describe('dealing', () => {
     expect(rounds).toHaveLength(10);
     for (const [index, state] of rounds.entries()) {
       expect(state.dealer).toBe((rounds[0]!.dealer + index) % 4);
-      expect({ trumps: state.trumps, hands: state.hands }).toEqual(
+      expect({ trump: state.trump, hands: state.hands }).toEqual(
         expectedDeal('rounds', 4, index + 1, state.dealer),
       );
     }

@@ -83,7 +83,7 @@ const pile = (
   cards: PlayerUpdate['view']['hand'][],
   winners: number[],
 ): GameEvent[] => [
-  { type: 'pile-revealed', pile: number, cards, leader, leadSuit: 'H', trump: null },
+  { type: 'pile-revealed', pile: number, cards, leader, leadSuit: 'H', trump: 'S' },
   ...winners.map((winner, index): GameEvent => {
     return { type: 'position-resolved', pile: number, position: index + 1, winner };
   }),

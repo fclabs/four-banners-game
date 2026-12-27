@@ -1,13 +1,12 @@
 // Battle resolution: who wins each position of each pile, and who leads the next one.
-import { rankValue, suitOf, type Card, type Suit } from '../domain/cards';
+import { SUITS, rankValue, suitOf, type Card, type Suit } from '../domain/cards';
 import type { BattleResult, PileResult } from '../domain/types';
 
 const MIN_SEATS = 2;
-const TRUMP_COUNT = 4;
 
 function checkInput(
   piles: readonly Card[][][],
-  trumps: readonly Suit[],
+  trump: Suit,
   leader: number,
 ): asserts piles is readonly [Card[][], ...Card[][][]] {
   const first = piles[0];
@@ -24,8 +23,8 @@ function checkInput(
   if (piles.some((pile) => pile.some((cards) => cards.length === 0))) {
     throw new RangeError('every seat needs at least one card in every pile');
   }
-  if (trumps.length !== TRUMP_COUNT) {
-    throw new RangeError(`expected ${TRUMP_COUNT} trumps, got ${trumps.length}`);
+  if (!SUITS.includes(trump)) {
+    throw new RangeError(`trump ${String(trump)} is not a suit`);
   }
   if (!Number.isInteger(leader) || leader < 0 || leader >= seats) {
     throw new RangeError(`leader ${leader} is not a seat from 0 to ${seats - 1}`);
@@ -36,12 +35,12 @@ function checkInput(
 function positionWinner(
   cards: readonly (Card | undefined)[],
   leadSuit: Suit,
-  trump: Suit | null,
+  trump: Suit,
 ): number | null {
   const played = cards.flatMap((card, seat) => (card === undefined ? [] : [{ card, seat }]));
-  // A lone card wins whatever its suit.
-  if (played.length === 1) {
-    return played[0]!.seat;
+  // A point has to be taken from someone: a lone card wins nothing.
+  if (played.length < 2) {
+    return null;
   }
   const trumped = played.filter(({ card }) => suitOf(card) === trump);
   const contenders =
@@ -57,21 +56,20 @@ function positionWinner(
 /** The seat with the most points; among tied seats, the one that won the latest position. */
 function pileLeader(points: readonly number[], winners: readonly (number | null)[]): number {
   const most = Math.max(...points);
-  // Never empty: the leader's first card is of the lead suit, so some position has a winner.
+  // Never empty: position 1 holds every seat's card, the leader's of the lead suit among them.
   return winners.findLast((seat): seat is number => seat !== null && points[seat] === most)!;
 }
 
 /**
- * Resolves every pile in order. `piles[pile][seat]` holds cards in position order, `trumps` has
- * trump #1 first (piles 5 and up have none) and `leader` leads pile 1. Throws `RangeError` on
- * invalid input.
+ * Resolves every pile in order. `piles[pile][seat]` holds cards in position order, `trump` is the
+ * trump suit of every pile and `leader` leads pile 1. Throws `RangeError` on invalid input.
  */
 export function resolveBattle(
   piles: readonly Card[][][],
-  trumps: readonly Suit[],
+  trump: Suit,
   leader: number,
 ): BattleResult {
-  checkInput(piles, trumps, leader);
+  checkInput(piles, trump, leader);
   const seats = piles[0].length;
   const total = new Array<number>(seats).fill(0);
   const results: PileResult[] = [];
@@ -79,7 +77,6 @@ export function resolveBattle(
 
   for (const [index, pile] of piles.entries()) {
     const leadSuit = suitOf(pile[pileLead]![0]!);
-    const trump = trumps[index] ?? null;
     const length = Math.max(...pile.map((cards) => cards.length));
     const winners = Array.from({ length }, (_, position) =>
       positionWinner(

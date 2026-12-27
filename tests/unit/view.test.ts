@@ -16,7 +16,7 @@ const VIEW_FIELDS = [
   'pileCount',
   'dealer',
   'toAct',
-  'trumps',
+  'trump',
   'hand',
   'piles',
   'pileCounts',
@@ -36,7 +36,7 @@ function cardsIn(value: unknown): Card[] {
 describe.each([2, 3, 4, 5, 6])('views of a %i-player game', (players) => {
   it('never show a card or the seed that the seat may not know', () => {
     for (const { state, events } of playRandomGame(players, SEED)) {
-      // Only a revealed pile may show cards; `trumps` holds suits, not cards.
+      // Only a revealed pile may show cards; `trump` holds a suit, not a card.
       expect(cardsIn(events.filter((event) => event.type !== 'pile-revealed'))).toEqual([]);
       expect(JSON.stringify(events)).not.toContain(SEED);
 
@@ -70,7 +70,7 @@ describe.each([2, 3, 4, 5, 6])('views of a %i-player game', (players) => {
           state.phase === 'game-over'
             ? null
             : (state.dealer + 1 + state.placements.length) % players,
-        trumps: state.trumps,
+        trump: state.trump,
         hand: state.hands[1],
         piles: state.piles.map((pile) => pile[1]),
         pileCounts: state.seats.map((_, seat) => state.piles.map((pile) => pile[seat]!.length)),
@@ -89,7 +89,6 @@ describe('tableViewFor', () => {
     const view = tableViewFor(state, 0);
 
     view.hand.pop();
-    view.trumps.pop();
     view.piles[0]!.push('3S');
     view.seats[0]!.name = 'changed';
     view.scores[0] = 99;

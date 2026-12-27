@@ -49,12 +49,12 @@ currentActor(state): number | null
 legalMoves(state, seat): LegalMove[]          // "place:QH:3" = card QH into pile 3
 applyMove(state, seat, moveId): Transition    // { state, events }; never mutates
 tableViewFor(state, seat): TableView          // hides what the seat may not see
-resolveBattle(piles, trumps, leader): BattleResult
+resolveBattle(piles, trump, leader): BattleResult
 ```
 
 **Flow of a round**
 
-1. Shuffle the four 2s into trumps #1 to #4, shuffle the other 48 cards, deal.
+1. Shuffle the 48 cards, deal, then draw the round's trump suit.
 2. **Positioning:** turns go around from the dealer's left, one card per turn.
 3. **Battle:** needs no decisions, so the engine resolves every pile as soon as the last card is placed.
 4. Add the points, pass the deal and start the next round, or end the game.
@@ -117,7 +117,7 @@ PlayerUpdate = { version, events, view, legalMoves }
 | Event | Carries |
 |---|---|
 | `game-started` | seats, round plan |
-| `round-started` | dealer, cards per player, trumps (no hands) |
+| `round-started` | dealer, cards per player, trump (no hands) |
 | `card-placed` | seat, pile, position (**never the card**) |
 | `pile-revealed` | pile, every seat's cards, leader, lead suit |
 | `position-resolved` | pile, position, winner or none |
@@ -125,7 +125,7 @@ PlayerUpdate = { version, events, view, legalMoves }
 | `round-completed` | round points, totals |
 | `game-over` | ranking |
 
-**Hidden information:** the view holds your hand, **your own piles with their cards**, the pile counts of every seat, the trumps and the scores. It never holds another seat's hand or unrevealed pile cards, undealt cards or the seed. API tests check every response for leaks. AI strategies get the same view, so they also see their own piles.
+**Hidden information:** the view holds your hand, **your own piles with their cards**, the pile counts of every seat, the trump and the scores. It never holds another seat's hand or unrevealed pile cards, undealt cards or the seed. API tests check every response for leaks. AI strategies get the same view, so they also see their own piles.
 
 The last placement returns the whole battle and the next round's deal in one response, so the client plays the battle events through before showing the new hand.
 
@@ -139,7 +139,7 @@ Screens, layout and interaction are detailed in [`ui-design.md`](./ui-design.md)
 
 - **Language:** Spanish.
 - **Pages:** `/` (name, number of opponents, rules dialog) and `/game/[id]`.
-- **Trump banners:** one column header per pile showing its trump suit; piles 5 and 6 read "no trump".
+- **Trump banners:** one column header per pile showing the round's trump suit.
 - **Battlefield:** a grid with piles as columns and players as rows; your cells show your cards in position order, and rivals' cells are face-down stacks with a count. It replaces La Podrida's oval seating, which would not fit several piles per player on a phone (up to 6 piles with 4 seats, 4 piles with 6 seats).
 - **Placing:** pick a card, then tap a highlighted pile. Only legal piles are enabled. No drag-and-drop at first.
 - **Battle:** piles resolve one at a time on the battlefield, with no buttons. A pile turns face up, a marker in the winner's colour (their pawn) is put on each position won, the result stays for **3 seconds** and the next pile starts. Resolved piles stay face up with their markers until the round ends.

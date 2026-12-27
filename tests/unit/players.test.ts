@@ -25,7 +25,6 @@ import {
 import { deepFreeze } from '../support/freeze';
 import { playRandomGame, seatsFor } from '../support/random-game';
 
-// Deals hearts as the first trump.
 const SEED = 'players-3';
 
 function context(): DecisionContext {
@@ -85,7 +84,6 @@ describe('heuristic-v1', () => {
   it('gives the same move for equal arguments', () => {
     const first = context();
     const second = context();
-    expect(first.view.trumps[0]).toBe('H');
     const idFor = ({ view, legalMoves: moves, rng, knowledge }: DecisionContext) =>
       heuristic.choose(view, moves, rng, knowledge).id;
 
@@ -159,7 +157,7 @@ describe('extendHistory', () => {
   const earlier: RevealedPile = {
     round: 0,
     pile: 1,
-    trump: null,
+    trump: 'H',
     leader: 0,
     leadSuit: 'S',
     cards: [['3S'], ['4S'], ['5S']],

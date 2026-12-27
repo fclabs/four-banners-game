@@ -158,7 +158,7 @@ describe('VC-522: the battle, pile by pile', () => {
       cards: [mine, theirs],
       leader: 1,
       leadSuit: 'H',
-      trump: null,
+      trump: 'S',
     }) satisfies GameEvent;
   const won = (pile: number, position: number, winner: number | null): GameEvent => ({
     type: 'position-resolved',
@@ -210,7 +210,7 @@ describe('VC-522: the battle, pile by pile', () => {
         dealer: 0,
         cardsPerPlayer: 5,
         pileCount: 3,
-        trumps: ['S', 'H', 'D', 'C'],
+        trump: 'S',
       },
       placed(1, 1),
     ],
@@ -372,7 +372,7 @@ describe('VC-502: a new game replays from an empty table', () => {
           dealer: 0,
           cardsPerPlayer: 3,
           pileCount: 2,
-          trumps: ['S', 'H', 'D', 'C'],
+          trump: 'S',
         },
         placed(1, 1),
         placed(2, 2),

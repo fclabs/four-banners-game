@@ -33,7 +33,7 @@ function leftOf(state: GameState, seat: number): number {
   return (seat + 1) % state.seats.length;
 }
 
-/** Deals `state.round` with `state.dealer`: new trumps and hands, empty piles. */
+/** Deals `state.round` with `state.dealer`: new hands and trump, empty piles. */
 function deal(state: GameState): GameEvent {
   const { seed, round, dealer } = state;
   const players = state.seats.length;
@@ -41,8 +41,6 @@ function deal(state: GameState): GameEvent {
   const piles = pileCount(cards);
 
   const rng = deriveRng(seed, 'deal', round);
-  // Shuffling the suits is shuffling the four 2s. It must draw before the deck does.
-  state.trumps = rng.shuffle(SUITS);
   const deck = rng.shuffle(DECK);
 
   const hands = state.seats.map((): Card[] => []);
@@ -50,6 +48,8 @@ function deal(state: GameState): GameEvent {
     hands[(dealer + 1 + k) % players]!.push(card);
   });
   state.hands = hands.map(sortHand);
+  // Turning up one of the four 2s, once the hands are dealt: it must draw after the deck does.
+  state.trump = SUITS[rng.int(0, SUITS.length - 1)]!;
   state.piles = Array.from({ length: piles }, () => state.seats.map((): Card[] => []));
   state.placements = [];
 
@@ -59,7 +59,7 @@ function deal(state: GameState): GameEvent {
     dealer,
     cardsPerPlayer: cards,
     pileCount: piles,
-    trumps: [...state.trumps],
+    trump: state.trump,
   };
 }
 
@@ -86,7 +86,8 @@ export function createGame(input: { gameId: string; seats: SeatInfo[]; seed: str
     phase: 'positioning',
     round: 1,
     dealer: deriveRng(seed, 'dealer').int(0, seats.length - 1),
-    trumps: [],
+    // Set by the first deal.
+    trump: SUITS[0],
     hands: [],
     piles: [],
     placements: [],
@@ -132,7 +133,7 @@ export function legalMoves(state: GameState, seat: number): LegalMove[] {
 
 /** Battles the piles, scores them, then deals the next round or ends the game. */
 function endRound(state: GameState): GameEvent[] {
-  const battle = resolveBattle(state.piles, state.trumps, leftOf(state, state.dealer));
+  const battle = resolveBattle(state.piles, state.trump, leftOf(state, state.dealer));
   const events: GameEvent[] = battle.piles.flatMap((result, index): GameEvent[] => {
     const { pile, leader, leadSuit, trump, positions, points, nextLeader } = result;
     const cards = state.piles[index]!.map((list) => [...list]);

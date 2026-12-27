@@ -83,7 +83,7 @@ estimates the chance of winning that position:
    pile they have left empty.
 2. **Would that card beat mine?** It takes the rival's card to be any card not seen in its own hand
    or piles. A trump can lose to a higher trump; a card of the lead suit to a higher one or a trump;
-   any other card wins only if nobody else has a card there.
+   any other card never scores against it. A position that no rival reaches scores nothing.
 3. **What is the lead suit?** It is known only when the strategy leads pile 1, from its first card
    there. Otherwise the four suits are averaged.
 
@@ -101,11 +101,11 @@ strategy therefore guesses their finished piles once per decision, and then work
 
 1. **Sample.** 400 times, it deals the cards it cannot see to the rivals, as many to each pile and
    hand as the view counts, and places the rest of each hand in their open piles.
-2. **Make the guess look like play.** Within each sampled rival, trumps are moved into the pile they
-   trump, and a stronger card is usually moved before a weaker one in a pile. This matters more than
-   anything else: with cards placed purely at random it loses to `heuristic-v1` at 2 and 4 players.
+2. **Make the guess look like play.** Within each sampled rival, a stronger card is usually moved
+   before a weaker one in a pile.
 3. **Count.** For every card of its hand and every position it could still fill, it counts the
-   samples that card would win. Winning a position a rival would have won counts for a bit more.
+   samples that card would score; a position no rival reaches gives nothing. Winning a position a
+   rival would have won counts for a bit more.
 4. **Plan.** For each legal move, it puts that card there and arranges the rest of its hand over the
    open positions to win the most: greedily first, then swapping and moving cards while that gains.
    The best plan's worth, less a little for spending a strong card early, is the move's value.
@@ -140,15 +140,15 @@ is not chance.
 ## Measured results
 
 `pnpm eval --a heuristic-v1 --b random-v1` (200 deals, seed `eval`), on an Apple silicon laptop with
-Node 24. Scores are deterministic; times vary between runs and machines.
+Node 22. Scores are deterministic; times vary between runs and machines.
 
 | Players | Mean difference (points per game) | Standard error | Mean decision | Longest decision |
 | ------- | --------------------------------- | -------------- | ------------- | ---------------- |
-| 2       | 31.52                             | 0.26           | 0.19 ms       | 6.0 ms           |
-| 3       | 34.52                             | 0.22           | 0.20 ms       | 5.8 ms           |
-| 4       | 35.04                             | 0.19           | 0.20 ms       | 6.4 ms           |
-| 5       | 18.24                             | 0.14           | 0.13 ms       | 5.1 ms           |
-| 6       | 13.08                             | 0.11           | 0.10 ms       | 4.2 ms           |
+| 2       | 4.90                              | 0.30           | 0.16 ms       | 1.9 ms           |
+| 3       | 4.49                              | 0.18           | 0.18 ms       | 1.2 ms           |
+| 4       | 2.71                              | 0.15           | 0.19 ms       | 1.5 ms           |
+| 5       | 1.15                              | 0.11           | 0.12 ms       | 1.1 ms           |
+| 6       | 0.70                              | 0.08           | 0.09 ms       | 0.8 ms           |
 
 `random-v1` takes about 0.0001 ms per decision.
 
@@ -156,12 +156,11 @@ Node 24. Scores are deterministic; times vary between runs and machines.
 
 | Players | Mean difference (points per game) | Standard error | Mean decision | Longest decision |
 | ------- | --------------------------------- | -------------- | ------------- | ---------------- |
-| 2       | 1.40                              | 0.15           | 2.0 ms        | 7.4 ms           |
-| 3       | 3.47                              | 0.12           | 3.3 ms        | 13.3 ms          |
-| 4       | 6.57                              | 0.11           | 4.5 ms        | 11.2 ms          |
-| 5       | 4.22                              | 0.07           | 4.6 ms        | 49.8 ms          |
-| 6       | 4.13                              | 0.05           | 5.0 ms        | 41.4 ms          |
+| 2       | 1.55                              | 0.29           | 1.6 ms        | 9.9 ms           |
+| 3       | 4.57                              | 0.19           | 2.7 ms        | 16.6 ms          |
+| 4       | 8.20                              | 0.15           | 3.8 ms        | 15.5 ms          |
+| 5       | 5.05                              | 0.11           | 3.5 ms        | 8.9 ms           |
+| 6       | 4.39                              | 0.08           | 3.9 ms        | 10.0 ms          |
 
-The longest times are sensitive to whatever else the machine is doing: a first 4-player run, with
-other work going on, had one decision of 71.5 ms (and one of 32.7 ms for `heuristic-v1`, which
-normally takes 0.2 ms). The figures for 4 players are from a repeat.
+The longest times are sensitive to whatever else the machine is doing: before the current rules, a
+run with other work going on had one decision of 71.5 ms.

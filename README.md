@@ -1,7 +1,7 @@
 # Four Banners
 
 Four Banners is a card game of hidden positioning and battles. Each round, players split their
-hand into piles; the piles are then revealed and fought out, with the four 2s serving as trumps,
+hand into piles; the piles are then revealed and fought out, with one trump suit drawn each round,
 and the player with the most points after the final round wins. This repository builds it as a web
 game: one human against 1 to 5 AI opponents, in the browser.
 

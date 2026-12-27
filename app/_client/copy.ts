@@ -44,7 +44,6 @@ export const COPY = {
       `Ronda ${round} de ${rounds} · ${cards} cartas`,
     battlefield: 'Mesa',
     pile: (pile: number): string => `Pila ${pile}`,
-    noTrump: 'Sin triunfo',
     leads: 'Sale',
     seatLabel: (name: string, cards: number): string => `${name}, ${cards} cartas en mano`,
     dealer: 'Reparte',
@@ -101,9 +100,9 @@ export const COPY = {
         ],
       },
       {
-        title: 'Triunfos',
+        title: 'Triunfo',
         paragraphs: [
-          'Los cuatro 2 son los triunfos. Al empezar la ronda se ponen en fila: el primero vale para la pila 1, el segundo para la pila 2, y así hasta la 4. Las pilas 5 y 6 van sin triunfo.',
+          'En cada ronda hay un solo palo de triunfo para todas las pilas. Después de repartir se da vuelta al azar uno de los cuatro 2: su palo es el triunfo y no cambia hasta la ronda siguiente.',
           'Las demás cartas, de mayor a menor: As, Rey, Reina, Jota, 10, 9, 8, 7, 6, 5, 4 y 3.',
         ],
       },
@@ -119,7 +118,7 @@ export const COPY = {
         title: 'Batalla',
         paragraphs: [
           'Las pilas se resuelven en orden. Todos dan vuelta sus cartas y se comparan posición por posición. La primera carta de quien sale en la pila fija el palo de salida de toda la pila.',
-          'En cada posición gana el triunfo más alto. Si no hay triunfo, gana la carta más alta del palo de salida. Si no hay ninguno de los dos, nadie suma. Quien no tiene carta en esa posición la pierde, y si solo un jugador tiene carta, la gana con cualquier palo.',
+          'En cada posición gana el triunfo más alto. Si no hay triunfo, gana la carta más alta del palo de salida. Si no hay ninguno de los dos, nadie suma. Quien no tiene carta en esa posición la pierde. Solo se suma si la carta ganadora le gana a otra: si un solo jugador tiene carta en una posición, nadie suma.',
         ],
       },
       {
@@ -131,7 +130,7 @@ export const COPY = {
       {
         title: 'Puntaje',
         paragraphs: [
-          'Cada posición ganada vale 1 punto. No hay premio extra por ganar la pila. Gana quien sume más puntos al final de la última ronda; si hay empate, comparten la victoria.',
+          'Cada posición ganada a otra carta vale 1 punto. No hay premio extra por ganar la pila. Gana quien sume más puntos al final de la última ronda; si hay empate, comparten la victoria.',
         ],
       },
     ],
