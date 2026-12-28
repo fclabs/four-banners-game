@@ -31,6 +31,13 @@ export interface PileOutcome extends Battle {
   points: readonly number[];
 }
 
+/** A finished round, shown until the player moves on. */
+export interface RoundSummary {
+  round: number;
+  /** By seat, this round. */
+  points: readonly number[];
+}
+
 /** The cell that the card just placed went into, during a replay. */
 export interface Entering {
   seat: number;
@@ -43,6 +50,7 @@ export interface TableModel {
   rounds: number;
   cardsPerPlayer: number;
   pileCount: number;
+  maxPerPile: number;
   dealer: number;
   toAct: number | null;
   /** The player's seat. */
@@ -63,6 +71,8 @@ export interface TableModel {
   battle: Battle | null;
   /** The last resolved pile of the round. */
   result: PileOutcome | null;
+  /** Set while the round's summary is up. */
+  summary: RoundSummary | null;
 }
 
 export function tableFromView(view: PlayerUpdate['view']): TableModel {
@@ -72,6 +82,7 @@ export function tableFromView(view: PlayerUpdate['view']): TableModel {
     rounds: view.rounds,
     cardsPerPlayer: view.cardsPerPlayer,
     pileCount: view.pileCount,
+    maxPerPile: view.maxPerPile,
     dealer: view.dealer,
     toAct: view.toAct,
     player: view.seat,
@@ -92,6 +103,7 @@ export function tableFromView(view: PlayerUpdate['view']): TableModel {
     entering: null,
     battle: null,
     result: null,
+    summary: null,
   };
 }
 
@@ -102,6 +114,7 @@ export function emptyTable(view: PlayerUpdate['view'], rounds = view.rounds): Ta
     rounds,
     cardsPerPlayer: 0,
     pileCount: 0,
+    maxPerPile: 0,
     dealer: view.dealer,
     toAct: null,
     player: view.seat,
@@ -113,6 +126,7 @@ export function emptyTable(view: PlayerUpdate['view'], rounds = view.rounds): Ta
     entering: null,
     battle: null,
     result: null,
+    summary: null,
   };
 }
 

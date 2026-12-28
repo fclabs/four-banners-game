@@ -21,11 +21,13 @@ import { newRequestId } from './ids';
 import { takeKeptUpdate } from './kept-update';
 import { loadGame, readGame } from './load-game';
 import { Notice } from './notice';
+import { RulesDialog } from './rules-dialog';
 import { ScoreSheetDialog } from './score-sheet';
 import { SidePanel } from './side-panel';
 import { RETRY_DELAYS_MS, sendMove } from './send-move';
 import { finishSlot, readSlot } from './slot';
 import { StatusLine } from './status-line';
+import { SuitIcon } from './suit-icon';
 import { ThemeToggle } from './theme-toggle';
 
 /** The header of the states that have no table. */
@@ -63,11 +65,17 @@ function statusText(state: GameState): string {
     return state.move.stage === 'reading' ? COPY.game.loading : COPY.game.rivalsPlaying;
   }
   if (state.replay !== null) {
+    if (state.table?.summary) return COPY.game.roundOver;
     const battle = state.table?.battle;
     return battle ? COPY.game.battle(battle.pile) : COPY.game.rivalsPlaying;
   }
   if (!canAct(state)) return '';
-  return state.selected === null ? COPY.game.chooseCard : COPY.game.choosePile;
+  if (state.selected !== null) return COPY.game.choosePile;
+  const { table } = state;
+  const fresh = table?.seats[table.player]?.cells.every((cell) => cell.count === 0);
+  return fresh && table?.trump
+    ? COPY.game.trumpFirst(COPY.suitName(table.trump))
+    : COPY.game.chooseCard;
 }
 
 function Game({ gameId }: { gameId: string }) {
@@ -112,7 +120,8 @@ function Game({ gameId }: { gameId: string }) {
 
   // Each step of the replay is a new object, so each one gets its own hold.
   useEffect(() => {
-    if (state.replay === null) return;
+    // A round's summary waits for its button.
+    if (state.replay === null || state.replay.hold === Infinity) return;
     const { setTimeout, clearTimeout } = deps;
     const timer = setTimeout(() => dispatch({ type: 'replay-advance' }), state.replay.hold);
     return () => clearTimeout(timer as never);
@@ -211,6 +220,7 @@ function Game({ gameId }: { gameId: string }) {
 
   const acting = canAct(state);
   const placing = {
+    choosing: acting && selected !== null,
     piles: acting ? legalPiles(update, selected) : [],
     onPlace: (pile: number) => {
       if (selected !== null) place(selected, pile);
@@ -220,11 +230,20 @@ function Game({ gameId }: { gameId: string }) {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <h1 className={styles.round}>
-          {COPY.game.roundLine(table.round, table.rounds, table.cardsPerPlayer)}
-        </h1>
+        <div className={styles.heading}>
+          <h1 className={styles.round}>
+            {COPY.game.roundLine(table.round, table.rounds, table.cardsPerPlayer)}
+          </h1>
+          {table.trump !== null && (
+            <p className={styles.trump} data-suit={table.trump}>
+              {COPY.game.trump}: <SuitIcon suit={table.trump} decorative />{' '}
+              {COPY.suitName(table.trump)}
+            </p>
+          )}
+        </div>
         <div className={styles.actions}>
           <ScoreSheetDialog {...sheet} />
+          <RulesDialog level="tertiary" />
           {update.view.phase !== 'game-over' && (
             <Link href="/" className="tertiary">
               {COPY.game.leave}
@@ -241,8 +260,20 @@ function Game({ gameId }: { gameId: string }) {
             {COPY.game.retry}
           </button>
         )}
+        {state.replay !== null && table.summary !== null && (
+          <button
+            type="button"
+            className="primary"
+            onClick={() => dispatch({ type: 'replay-advance' })}
+          >
+            {table.summary.round === table.rounds ? COPY.game.seeResult : COPY.game.nextRound}
+          </button>
+        )}
         {notice !== null && <Notice text={COPY.game.notice[notice.kind]} />}
       </div>
+      {table.round === 1 && table.battle === null && (
+        <p className={styles.hint}>{COPY.game.positionHint}</p>
+      )}
       <SidePanel table={table} />
       <Hand
         cards={table.hand}

@@ -1,7 +1,7 @@
 // Plays many whole games with random legal moves and checks, after every placement, that the
 // table stays consistent. Checks throw rather than use `expect`, which is too slow at this scale.
 import { describe, expect, it } from 'vitest';
-import { cardsPerPlayer, maxCardsPerPile, pileCount, roundCount } from '@/src/domain/rules';
+import { maxCardsPerPile, pileCount, roundSizes } from '@/src/domain/rules';
 import type { Card, GameEvent, GameState } from '@/src/domain/types';
 import { applyMove, createGame, currentActor, legalMoves } from '@/src/engine';
 import { playRandomGame, seatsFor } from '@/tests/support/random-game';
@@ -13,6 +13,9 @@ function check(condition: boolean, message: string): asserts condition {
     throw new Error(message);
   }
 }
+
+/** A full game adds one card each round. */
+const cardsPerPlayer = (round: number): number => round + 2;
 
 /** The cards on the table and in hands are one full deal, with no card twice. */
 function checkDeal(cards: readonly Card[], players: number, round: number): void {
@@ -78,7 +81,7 @@ function simulate(players: number, seed: string): void {
     last = state;
   }
   check(last?.phase === 'game-over', 'the game did not end');
-  check(battles === roundCount(players), `expected ${roundCount(players)} battles`);
+  check(battles === roundSizes(players).length, `expected ${roundSizes(players).length} battles`);
 
   let { state } = createGame({ gameId: 'game-1', seats: seatsFor(players), seed });
   for (const { seat, id } of moves) {

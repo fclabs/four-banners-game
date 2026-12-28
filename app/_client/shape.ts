@@ -45,6 +45,7 @@ function isView(view: unknown): boolean {
     view.rounds,
     view.cardsPerPlayer,
     view.pileCount,
+    view.maxPerPile,
     view.dealer,
   ];
   if (!isString(view.gameId) || !numbers.every(isNumber)) return false;

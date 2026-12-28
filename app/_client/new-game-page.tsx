@@ -20,6 +20,7 @@ function NewGame() {
   const deps = useClientDeps();
   const [name, setName] = useState('');
   const [aiCount, setAiCount] = useState(DEFAULT_AI_COUNT);
+  const [length, setLength] = useState<'full' | 'short'>('full');
   const [busy, setBusy] = useState(false);
   const [alert, setAlert] = useState<string | null>(null);
   const [continueId, setContinueId] = useState<string | null>(null);
@@ -46,7 +47,7 @@ function NewGame() {
     setBusy(true);
     setAlert(null);
 
-    const result = await createGame(deps, { humanName: trimmed, aiCount });
+    const result = await createGame(deps, { humanName: trimmed, aiCount, length });
     if (result.kind !== 'ok') {
       const invalid = result.kind === 'error' && result.status === 400;
       return fail(invalid ? COPY.newGame.invalid : COPY.newGame.failed);
@@ -94,6 +95,20 @@ function NewGame() {
             ))}
           </select>
         </label>
+        <label className={styles.field}>
+          {COPY.newGame.lengthLabel}
+          <select
+            value={length}
+            aria-describedby="length-hint"
+            onChange={(event) => setLength(event.target.value === 'short' ? 'short' : 'full')}
+          >
+            <option value="full">{COPY.newGame.fullGame}</option>
+            <option value="short">{COPY.newGame.shortGame}</option>
+          </select>
+        </label>
+        <p id="length-hint" className={styles.hint}>
+          {COPY.newGame.lengthHint}
+        </p>
         <button type="submit" className="primary" disabled={trimmed === '' || busy}>
           {COPY.newGame.play}
         </button>

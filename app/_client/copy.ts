@@ -22,6 +22,10 @@ export const COPY = {
     title: 'Four Banners',
     nameLabel: 'Tu nombre',
     rivalsLabel: 'Rivales',
+    lengthLabel: 'Partida',
+    fullGame: 'Completa',
+    shortGame: 'Corta',
+    lengthHint: 'En la corta cada jugador reparte una sola vez. Con 5 rivales las dos son iguales.',
     play: 'Jugar',
     continueGame: 'Continuar partida',
     invalid: 'Revisá el nombre y la cantidad de rivales.',
@@ -64,6 +68,30 @@ export const COPY = {
     result: (pile: number): string => `Resultado de la pila ${pile}`,
     leader: (name: string): string => `Sale: ${name}`,
     leadSuit: (suit: string): string => `Palo de salida: ${suit}`,
+    trump: 'Triunfo',
+    trumpFirst: (suit: string): string => `Triunfo: ${suit}. Tu turno: elegí una carta`,
+    handCount: 'en mano',
+    cardsWord: (count: number): string => (count === 1 ? 'carta' : 'cartas'),
+    shortScore: (points: number): string => `${points} ${points === 1 ? 'pt' : 'pts'}`,
+    pileFill: (count: number, max: number): string => `${count}/${max}`,
+    pileFillLabel: (count: number, max: number): string => `tenés ${count} de ${max}`,
+    pileFull: 'Llena',
+    pileWaits: 'Primero las vacías',
+    positionHint:
+      'Se compara posición por posición: tu 1.ª carta de una pila contra la 1.ª de cada rival en esa pila.',
+    positions: 'Por posición',
+    positionWinner: (position: number, name: string): string => `${position}.ª: ${name} con`,
+    byTrump: 'triunfo',
+    byLeadSuit: 'palo de salida',
+    loneCard: (position: number): string => `${position}.ª: nadie suma, hay una sola carta`,
+    noSuit: (position: number): string =>
+      `${position}.ª: nadie suma, no hay triunfo ni palo de salida`,
+    roundOver: 'Ronda terminada',
+    summary: (round: number): string => `Fin de la ronda ${round}`,
+    summaryLine: (name: string, points: number, total: number): string =>
+      `${name}: +${points} (total ${total})`,
+    nextRound: 'Siguiente ronda',
+    seeResult: 'Ver resultado',
     points: (name: string, points: number): string =>
       `${name}: ${points} ${points === 1 ? 'punto' : 'puntos'}`,
     nobodyScores: 'Nadie suma',
@@ -96,7 +124,8 @@ export const COPY = {
       {
         title: 'Objetivo',
         paragraphs: [
-          'Ganá la mayor cantidad de puntos. La primera ronda tiene 3 cartas por jugador y cada ronda suma una.',
+          'Ganá la mayor cantidad de puntos. La primera ronda tiene 3 cartas por jugador.',
+          'En la partida completa cada ronda suma una carta y todos reparten la misma cantidad de veces. La corta tiene una ronda por jugador, con manos cada vez más grandes.',
         ],
       },
       {
@@ -111,7 +140,7 @@ export const COPY = {
         paragraphs: [
           'Por turnos, empezando a la izquierda de quien reparte, cada jugador coloca una carta boca abajo en una de sus pilas, hasta quedarse sin cartas. La primera carta de una pila ocupa la posición 1, la siguiente la posición 2, y así. Una carta colocada no se mueve.',
           'Toda pila tiene que terminar con al menos una carta.',
-          'Con 3 cartas hay 2 pilas de hasta 2 cartas. Con 4 a 6, 3 pilas de hasta 3. Con 7 u 8, 4 pilas de hasta 4. Con 9 o 10, 5 pilas de hasta 5. Con 11 o 12, 6 pilas de hasta 6.',
+          'Con 3 cartas hay 2 pilas de hasta 2 cartas. Con 4, 3 pilas de hasta 2. Con 5 o 6, 3 pilas de hasta 3. Con 7 u 8, 4 pilas de hasta 4. Con 9 o 10, 5 pilas de hasta 5. Con 11 o 12, 6 pilas de hasta 6.',
         ],
       },
       {
@@ -119,6 +148,22 @@ export const COPY = {
         paragraphs: [
           'Las pilas se resuelven en orden. Todos dan vuelta sus cartas y se comparan posición por posición. La primera carta de quien sale en la pila fija el palo de salida de toda la pila.',
           'En cada posición gana el triunfo más alto. Si no hay triunfo, gana la carta más alta del palo de salida. Si no hay ninguno de los dos, nadie suma. Quien no tiene carta en esa posición la pierde. Solo se suma si la carta ganadora le gana a otra: si un solo jugador tiene carta en una posición, nadie suma.',
+        ],
+      },
+      {
+        title: 'Cartas sin rival',
+        paragraphs: [
+          'Una carta puesta más abajo que todas las de tus rivales en esa pila no puede sumar: no hay a quién ganarle. Apilar mucho en un lugar gasta cartas.',
+        ],
+      },
+      {
+        title: 'Ejemplo',
+        paragraphs: [
+          'El triunfo es corazones y sale Ana.',
+          '1.ª posición: Ana 9 de picas, Beto reina de picas, Caro as de diamantes. Picas es el palo de salida: suma Beto.',
+          '2.ª posición: Ana 4 de corazones, Beto as de picas, Caro 7 de corazones. Suma Caro, con el triunfo más alto.',
+          '3.ª posición: Ana rey de tréboles, Caro 5 de tréboles, Beto no tiene carta. Nadie suma: no hay triunfo ni picas.',
+          'Beto y Caro empatan 1 a 1. Caro ganó la posición más tardía, así que sale en la pila siguiente.',
         ],
       },
       {

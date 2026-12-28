@@ -7,11 +7,11 @@ import { deepFreeze } from '../support/freeze';
 import { playRandomGame, seatsFor, type GameStep } from '../support/random-game';
 
 const PLAYER_COUNTS = [2, 3, 4, 5, 6];
-const ROUNDS: Record<number, number> = { 2: 10, 3: 10, 4: 10, 5: 7, 6: 6 };
+const ROUNDS: Record<number, number> = { 2: 10, 3: 9, 4: 8, 5: 5, 6: 6 };
 
 const EVENT_FIELDS: Record<GameEvent['type'], string[]> = {
   'game-started': ['gameId', 'seats', 'roundSizes'],
-  'round-started': ['round', 'dealer', 'cardsPerPlayer', 'pileCount', 'trump'],
+  'round-started': ['round', 'dealer', 'cardsPerPlayer', 'pileCount', 'maxPerPile', 'trump'],
   'card-placed': ['seat', 'pile', 'position'],
   'pile-revealed': ['pile', 'cards', 'leader', 'leadSuit', 'trump'],
   'position-resolved': ['pile', 'position', 'winner'],
@@ -32,6 +32,7 @@ function roundStarted(state: GameState): GameEvent {
     dealer: state.dealer,
     cardsPerPlayer: cards,
     pileCount: state.piles.length,
+    maxPerPile: state.piles.length === 3 && cards === 4 ? 2 : state.piles.length,
     trump: state.trump,
   };
 }

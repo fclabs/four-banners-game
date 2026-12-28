@@ -19,6 +19,7 @@ const VIEW_FIELDS = [
   'round',
   'rounds',
   'cardsPerPlayer',
+  'maxPerPile',
   'pileCount',
   'dealer',
   'toAct',

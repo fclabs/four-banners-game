@@ -42,11 +42,11 @@ describe('VC-510: piles and rows', () => {
       }),
     );
 
-    expect(columns().map((column) => column.textContent)).toEqual(
+    expect(columns().map((column) => column.firstElementChild!.textContent)).toEqual(
       [1, 2, 3, 4, 5, 6].map((pile) => `Pila ${pile}`),
     );
     const trumps = columns().map((column) =>
-      within(column).getByRole('img').getAttribute('aria-label'),
+      within(column).getByRole('img', { name: 'corazones' }).getAttribute('aria-label'),
     );
     expect(trumps).toEqual(Array.from({ length: 6 }, () => 'corazones'));
     expect(rows().map((row) => label(row).getAttribute('aria-label')!.split(',')[0])).toEqual([
@@ -92,7 +92,7 @@ describe('VC-511: cells', () => {
 
     const backs = within(cells(rival)[0]!).getAllByRole('img');
     expect(backs).toHaveLength(1);
-    expect(backs[0]!.textContent).toBe('3');
+    expect(backs[0]!.textContent).toBe('3\u00a0cartas');
     expect(within(rival).queryByRole('listitem')).toBeNull();
     expect(rival.querySelector('[data-suit]')).toBeNull();
     expect(within(cells(rival)[1]!).getByRole('img', { name: 'Vacía' })).toBeTruthy();
@@ -116,7 +116,7 @@ describe('VC-512: row labels and marks', () => {
       const pawn = banner.querySelector<HTMLElement>('[data-seat]')!;
       expect(pawn.textContent).toBe(initial);
       expect(pawn.style.background).toBe(`var(--pawn-${seat})`);
-      expect(banner.lastElementChild!.textContent).toBe(count);
+      expect(banner.lastElementChild!.textContent).toBe(`${count} en mano`);
     });
 
     const [bruno, carla] = rows() as [HTMLElement, HTMLElement];

@@ -55,7 +55,9 @@ One per seat, always with the player's initial so colour is not the only cue. Th
 ## 3. Battlefield
 
 - Piles are **columns**, players are **rows**, the human is the bottom row.
-- Each column is headed by a **banner** with the pile number and the round's trump suit.
+- Each column is headed by a **banner** with the pile number, the round's trump suit and your cards against the pile's limit (`1/3`). The trump is also named in the header.
+- A pile that takes no card says why: `Llena` or `Primero las vacías`.
+- Position numbers are badges. Below 768 px each row shows the seat's score.
 - The number of columns follows the cards in the round (2 to 6).
 - Cards in a cell run top to bottom in position order, so the same position lines up across players. They overlap downwards, keeping position, rank, suit and pawn in sight.
 
@@ -80,8 +82,9 @@ While rivals play, the hand stays visible and no pile is enabled.
 **Battle**
 1. The rivals' cards flip face up, then each winning card's pawn marker scales in.
 2. The side panel shows who led, the lead suit, the points and a 3-second bar.
-3. The next pile starts on its own. There are no buttons.
-4. Resolved piles stay face up until the round ends. After the last pile's 3 seconds, the new round is dealt.
+3. The next pile starts on its own; the only button is the one that leaves the round summary.
+4. Resolved piles stay face up until the round ends. Winning cards are marked, the others dimmed, and the side panel says for each position who won it and why.
+5. After the last pile's 3 seconds, a round summary stays until `Siguiente ronda` (`Ver resultado` after the last round).
 
 A full battle takes up to 18 seconds. The mockup loops so it can be watched repeatedly; the game plays it once.
 
@@ -121,4 +124,4 @@ The mockups do not show these; the app has them:
 
 Still open:
 
-- Phone rows show neither rival names nor, beyond a number, their cards left in hand.
+- Phone rows show no rival names.

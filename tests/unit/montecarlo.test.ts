@@ -81,6 +81,7 @@ describe('montecarlo-v1', () => {
       rounds: 10,
       cardsPerPlayer: 3,
       pileCount: 2,
+      maxPerPile: 3,
       dealer: 1,
       toAct: 0,
       trump: 'H',

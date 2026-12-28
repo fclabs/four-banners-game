@@ -89,7 +89,11 @@ async function playThrough(api: InProcessApi, aiCount: number, check: () => void
   let moves = 0;
   for (let step = 0; step < 2_000 && overHeading() === null; step += 1) {
     const card = enabledCards()[0];
-    if (card === undefined) {
+    const onward = screen.queryByRole('button', { name: /Siguiente ronda|Ver resultado/ });
+    if (onward !== null) {
+      fireEvent.click(onward);
+      await act(() => vi.advanceTimersByTimeAsync(0));
+    } else if (card === undefined) {
       // One replay hold per `act`, so that each next timer gets set.
       await act(() => vi.advanceTimersByTimeAsync(3_000));
     } else {

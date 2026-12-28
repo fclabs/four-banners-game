@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DECK, SUITS, sortHand, type Card } from '@/src/domain/cards';
+import { roundSizes } from '@/src/domain/rules';
 import type { GameState } from '@/src/domain/types';
 import { SetupError, applyMove, createGame, deriveRng, legalMoves } from '@/src/engine';
 import { playRandomGame, seatsFor } from '../support/random-game';
@@ -20,7 +21,7 @@ describe('createGame', () => {
     [4, 12],
     [5, 9],
     [6, 8],
-  ])('starts a %i-player game whose hands grow from 3 to %i', (players, largest) => {
+  ])('starts a %i-player game with its full round plan', (players) => {
     const seats = seatsFor(players);
     const { state, events } = createGame({ gameId: 'g', seats, seed: 's' });
 
@@ -31,7 +32,7 @@ describe('createGame', () => {
     expect(state.piles).toEqual([seats.map(() => []), seats.map(() => [])]);
     expect(events.map((event) => event.type)).toEqual(['game-started', 'round-started']);
     expect(events[0]).toMatchObject({
-      roundSizes: Array.from({ length: largest - 2 }, (_, i) => i + 3),
+      roundSizes: roundSizes(players),
     });
   });
 
@@ -99,7 +100,7 @@ describe('dealing', () => {
       }
     }
 
-    expect(rounds).toHaveLength(10);
+    expect(rounds).toHaveLength(8);
     for (const [index, state] of rounds.entries()) {
       expect(state.dealer).toBe((rounds[0]!.dealer + index) % 4);
       expect({ trump: state.trump, hands: state.hands }).toEqual(

@@ -1,5 +1,5 @@
 // What one seat may see of the game.
-import { cardsPerPlayer, pileCount, roundCount } from '../domain/rules';
+import { maxCardsPerPile, pileCount } from '../domain/rules';
 import type { GameState, TableView } from '../domain/types';
 import { assertSeat, copySeats, currentActor } from './game';
 
@@ -10,7 +10,7 @@ import { assertSeat, copySeats, currentActor } from './game';
  */
 export function tableViewFor(state: GameState, seat: number): TableView {
   assertSeat(state, seat);
-  const cards = cardsPerPlayer(state.round);
+  const cards = state.roundSizes[state.round - 1]!;
   // Fields are listed one by one: spreading `state` would leak whatever it holds.
   return {
     gameId: state.gameId,
@@ -18,9 +18,10 @@ export function tableViewFor(state: GameState, seat: number): TableView {
     seats: copySeats(state.seats),
     phase: state.phase,
     round: state.round,
-    rounds: roundCount(state.seats.length),
+    rounds: state.roundSizes.length,
     cardsPerPlayer: cards,
     pileCount: pileCount(cards),
+    maxPerPile: maxCardsPerPile(cards),
     dealer: state.dealer,
     toAct: currentActor(state),
     trump: state.trump,

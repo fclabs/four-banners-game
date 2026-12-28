@@ -14,8 +14,10 @@ A game has 2 to 6 seats, numbered 0 to N−1. The player to the left of seat `s`
 Rounds, piles and positions are numbered from 1 (in arrays, index 0 is number 1).
 
 - **Setup.** The first dealer is drawn at random; the deal then passes one seat left each round.
-- **Deal.** Round `r` deals `r + 2` cards to each player and then draws the trump suit. The largest
-  hand is 12 cards for 2 to 4 players (10 rounds), 9 for 5 (7 rounds) and 8 for 6 (6 rounds).
+- **Deal.** Each round deals `state.roundSizes[round − 1]` cards to each player and then draws the
+  trump suit. `createGame` takes `length`, `full` (default) or `short`; see the
+  [rules](four-banners-rules.md#rounds) for both plans. A pile takes at most
+  `min(piles, cards − piles + 1)` cards, sent to players as `maxPerPile`.
 - **Positioning.** Starting left of the dealer, seats take turns placing one card in one of their
   own piles. The engine offers only placements after which every pile can still end non-empty.
 - **Battle.** The placement that empties the last hand also resolves every pile, scores it, and
@@ -34,7 +36,7 @@ Import the functions from `@/src/engine`, the data types from `@/src/domain/type
 
 | Function                              | Returns                                                     |
 | ------------------------------------- | ----------------------------------------------------------- |
-| `createGame({ gameId, seats, seed })` | `{ state, events }` for a new game, round 1 already dealt   |
+| `createGame({ gameId, seats, seed, length })` | `{ state, events }` for a new game, round 1 already dealt   |
 | `currentActor(state)`                 | The seat to place next, or `null` once the game is over     |
 | `legalMoves(state, seat)`             | Moves `{ id, card, pile }`, ordered by hand place, then pile |
 | `applyMove(state, seat, moveId)`      | `{ state, events }` after the placement                     |
@@ -108,7 +110,7 @@ real game.
 | `type`              | Fields                                                           |
 | ------------------- | ---------------------------------------------------------------- |
 | `game-started`      | `gameId`, `seats`, `roundSizes` (cards per player, each round)   |
-| `round-started`     | `round`, `dealer`, `cardsPerPlayer`, `pileCount`, `trump`        |
+| `round-started`     | `round`, `dealer`, `cardsPerPlayer`, `pileCount`, `maxPerPile`, `trump`        |
 | `card-placed`       | `seat`, `pile`, `position`                                       |
 | `pile-revealed`     | `pile`, `cards` (by seat), `leader`, `leadSuit`, `trump`         |
 | `position-resolved` | `pile`, `position`, `winner`                                     |
@@ -135,7 +137,7 @@ place is skipped: 1, 1, 3.
 | -------------------------------------- | ----------------------------------------- |
 | `gameId`, `seat`, `seats`, `phase`     | The game and who is looking               |
 | `round`, `rounds`                      | Current round and how many there are      |
-| `cardsPerPlayer`, `pileCount`, `dealer` | This round's setup                       |
+| `cardsPerPlayer`, `pileCount`, `maxPerPile`, `dealer` | This round's setup                       |
 | `toAct`                                | The seat to move, or `null`               |
 | `trump`                                | The round's trump suit                    |
 | `hand`                                 | Own hand                                  |

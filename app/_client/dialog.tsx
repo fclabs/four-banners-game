@@ -19,11 +19,17 @@ export interface DialogProps {
 /** A native modal `<dialog>`: the browser traps the focus and closes it on Escape. */
 export function Dialog({ open, onClose, opener, title, children }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
 
   useEffect(() => {
     const dialog = ref.current;
-    if (open && dialog !== null && !dialog.open) dialog.showModal();
+    if (open && dialog !== null && !dialog.open) {
+      dialog.showModal();
+      // Otherwise `Cerrar`, the first control, takes the focus and scrolls a long text to its end.
+      titleRef.current?.focus();
+      dialog.scrollTop = 0;
+    }
   }, [open]);
 
   if (!open) return null;
@@ -38,7 +44,9 @@ export function Dialog({ open, onClose, opener, title, children }: DialogProps) 
         onClose();
       }}
     >
-      <h2 id={titleId}>{title}</h2>
+      <h2 ref={titleRef} id={titleId} tabIndex={-1}>
+        {title}
+      </h2>
       {children}
       <button
         type="button"

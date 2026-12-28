@@ -14,11 +14,7 @@ Out of scope for the first release: human vs human, accounts, real-time push, st
 
 ### What the player counts imply
 
-| Opponents | Seats | Cards per round | Rounds | Most piles |
-|---|---|---|---|---|
-| 1 to 3 | 2 to 4 | 3 to 12 | 10 | 6 |
-| 4 | 5 | 3 to 9 | 7 | 5 |
-| 5 | 6 | 3 to 8 | 6 | 4 |
+See the round table in the [rules](four-banners-rules.md#rounds).
 
 ## 2. Stack and layout
 
@@ -100,7 +96,7 @@ JSON over HTTP, no WebSockets. One request applies the human's move, lets the AI
 
 | Method and path | Purpose | Body |
 |---|---|---|
-| `POST /api/games` | New game; returns `gameId`, `seatToken`, first update | `{ humanName, aiCount: 1..5 }` |
+| `POST /api/games` | New game; returns `gameId`, `seatToken`, first update | `{ humanName, aiCount: 1..5, length? }` |
 | `GET /api/games/{id}?since=v` | Current update, plus events after version `v` | |
 | `POST /api/games/{id}/moves` | Play a move | `{ version, moveId, clientRequestId }` |
 
@@ -173,7 +169,7 @@ The order gets rules correct first, then a playable game, then polish and streng
 | Risk | Mitigation |
 |---|---|
 | Battlefield unreadable on phones: 6 piles, with your own cards shown | Prototype the grid early in milestone 4 |
-| Long games (10 rounds, 75 placements by the human at 2 to 4 seats) feel slow | Short animations besides the 3-second result pause; resume works |
+| Long games (up to 10 rounds, 75 placements by the human) feel slow | Short animations besides the 3-second result pause; a short game; resume works |
 | Heuristic AI feels weak in a hidden-placement game | Keep the strategy interface and evaluation script from milestone 2 |
 
 ## 10. Decisions

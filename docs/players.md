@@ -113,6 +113,23 @@ strategy therefore guesses their finished piles once per decision, and then work
 The sample count is fixed, never a time limit, so that the same inputs give the same move. It draws
 from `rng` and ignores the history.
 
+## Who places first
+
+The seat left of the dealer places first and leads pile 1. Measured on 2026-12-28, as points per
+round above the table's mean, with every seat using the same strategy (± is a 95% interval that
+treats seats of a round as independent):
+
+| Players | `heuristic-v1`, 3000 games | `montecarlo-v1`, 150 games |
+| ------- | -------------------------- | -------------------------- |
+| 2       | +0.76 ± 0.02               | +0.39 ± 0.07               |
+| 3       | +0.79 ± 0.02               | +0.32 ± 0.07               |
+| 4       | +0.84 ± 0.02               | +0.23 ± 0.07               |
+| 5       | +0.53 ± 0.02               | +0.18 ± 0.08               |
+| 6       | +0.68 ± 0.02               | +0.13 ± 0.07               |
+
+It is an advantage, smaller with the stronger strategy. The rule is unchanged: both round plans give
+every seat that place equally often.
+
 ## The two commands
 
 ```sh
@@ -138,6 +155,9 @@ deals, its standard error and each side's decision times. A difference well abov
 is not chance.
 
 ## Measured results
+
+The tables below were measured with the previous round plan (10, 10, 10, 7 and 6 rounds for 2 to 6
+players, and engine version 2). Scores per game are not comparable with today's plan.
 
 `pnpm eval --a heuristic-v1 --b random-v1` (200 deals, seed `eval`), on an Apple silicon laptop with
 Node 22. Scores are deterministic; times vary between runs and machines.

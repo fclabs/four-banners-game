@@ -10,7 +10,8 @@ export const HOLD_MS: Readonly<Record<GameEvent['type'], number>> = {
   'pile-revealed': 0,
   'position-resolved': 0,
   'pile-completed': 3_000,
-  'round-completed': 0,
+  // Held by the player, not by a timer.
+  'round-completed': Infinity,
   'game-over': 0,
 };
 
@@ -24,7 +25,7 @@ export interface ReplayContext {
 /** The table a replay starts from: the shown one, or an empty one for a new game. */
 export function replayStart(shown: TableModel | null, view: PlayerUpdate['view']): TableModel {
   if (shown === null) return emptyTable(view);
-  return { ...shown, toAct: null, entering: null, battle: null, result: null };
+  return { ...shown, toAct: null, entering: null, battle: null, result: null, summary: null };
 }
 
 function placeCard(table: TableModel, seat: number, pile: number, card: Card | null): TableModel {
@@ -60,6 +61,7 @@ export function applyEvent(
         round: event.round,
         cardsPerPlayer: event.cardsPerPlayer,
         pileCount: event.pileCount,
+        maxPerPile: event.maxPerPile,
         dealer: event.dealer,
         toAct: null,
         trump: event.trump,
@@ -72,6 +74,7 @@ export function applyEvent(
         winners: piles.map(() => []),
         battle: null,
         result: null,
+        summary: null,
       };
     }
     case 'card-placed':
@@ -105,8 +108,9 @@ export function applyEvent(
         scores: table.scores.map((score, seat) => score + (event.points[seat] ?? 0)),
         result: table.battle === null ? null : { ...table.battle, points: event.points },
       };
-    // The points of a round are the page state's, and the end of the game is the view's.
     case 'round-completed':
+      return { ...table, toAct: null, summary: { round: event.round, points: event.points } };
+    // The end of the game is the view's.
     case 'game-over':
       return table;
   }

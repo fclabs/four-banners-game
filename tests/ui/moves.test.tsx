@@ -297,7 +297,7 @@ describe('VC-519: a rejected move', () => {
     expect(screen.getByText(REJECTED)).toBeTruthy();
     expect(hand()).toHaveLength(update.view.hand.length);
     expect(allDisabled()).toBe(false);
-    expect(status()).toBe('Tu turno: elegí una carta');
+    expect(status()).toMatch(/Tu turno: elegí una carta$/);
     await wait(4_000);
     expect(screen.queryByText(REJECTED)).toBeNull();
   });

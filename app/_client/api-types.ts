@@ -5,6 +5,7 @@ import type { PlayerUpdate } from '@/src/domain/types';
 export interface CreateGameRequest {
   humanName: string;
   aiCount: number;
+  length?: 'full' | 'short';
 }
 
 /** `POST /api/games` 201 body. */
