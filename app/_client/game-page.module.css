@@ -22,9 +22,39 @@
   gap: 8px;
 }
 
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
 .round {
   margin: 0;
   font-size: 1rem;
+}
+
+/* A card face behind the suit, so that both colours read in both themes. */
+.trump {
+  margin: 0;
+  padding: 2px 8px;
+  border: 2px solid var(--leader-edge);
+  border-radius: 6px;
+  background: var(--card-face);
+  color: var(--card-black);
+  font-weight: 700;
+}
+
+.trump[data-suit='H'],
+.trump[data-suit='D'] {
+  color: var(--card-red);
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
 }
 
 /* The retry button and notices sit beside the status, so they add no height (FR-615). */
@@ -76,6 +106,6 @@
 
   .page > aside {
     grid-column: 2;
-    grid-row: 2 / span 3;
+    grid-row: 2 / span 4;
   }
 }

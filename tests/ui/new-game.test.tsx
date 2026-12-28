@@ -68,7 +68,7 @@ describe('VC-502: creating a game', () => {
     await waitFor(() => expect(navigated).toHaveLength(1));
 
     expect(api.calls.map(({ method, path }) => `${method} ${path}`)).toEqual(['POST /api/games']);
-    expect(api.calls[0]!.body).toEqual({ humanName: 'Ana', aiCount: 2 });
+    expect(api.calls[0]!.body).toEqual({ humanName: 'Ana', aiCount: 2, length: 'full' });
     const slot = readSlot(localStorage)!;
     expect(slot.finished).toBe(false);
     expect(slot.seatToken).not.toBe('');

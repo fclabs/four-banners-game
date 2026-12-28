@@ -43,6 +43,7 @@ export const GameStateSchema = z.strictObject({
   gameId: z.string(),
   seed: z.string(),
   seats: z.array(SeatInfoSchema),
+  roundSizes: z.array(ordinal),
   phase: z.enum(['positioning', 'game-over']),
   round: ordinal,
   dealer: count,
@@ -66,6 +67,7 @@ export const GameEventSchema = z.discriminatedUnion('type', [
     dealer: count,
     cardsPerPlayer: ordinal,
     pileCount: ordinal,
+    maxPerPile: ordinal,
     trump: SuitSchema,
   }),
   z.strictObject({

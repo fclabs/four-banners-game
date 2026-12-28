@@ -2,7 +2,7 @@
 // come from the dependencies. Checks run in a fixed order, and the first failure wins: game id and
 // arguments, game exists, token, game supported, version, move.
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { ENGINE_VERSION } from '@/src/domain/rules';
+import { ENGINE_VERSION, type GameLength } from '@/src/domain/rules';
 import type { GameEvent, PlayerUpdate, SeatInfo } from '@/src/domain/types';
 import { createGame, IllegalMoveError, legalMoves } from '@/src/engine';
 import { DEFAULT_STRATEGY, STRATEGY_NAMES } from '@/src/players';
@@ -35,6 +35,8 @@ export interface GameServiceDeps {
 export interface CreateGameRequest {
   humanName: string;
   aiCount: number;
+  /** Default: `full`. */
+  length?: GameLength | undefined;
 }
 
 export interface CreateGameResult {
@@ -122,7 +124,7 @@ export class GameService {
   }
 
   /** A new game with the human in seat 0, saved once the AIs before them have played. */
-  async createGame({ humanName, aiCount }: CreateGameRequest): Promise<CreateGameResult> {
+  async createGame({ humanName, aiCount, length }: CreateGameRequest): Promise<CreateGameResult> {
     const name = typeof humanName === 'string' ? humanName.trim() : '';
     if (!isStringOfLength(name, 1, MAX_HUMAN_NAME)) throw new InvalidRequest('humanName');
     if (!isIntegerIn(aiCount, MIN_AI_COUNT, MAX_AI_COUNT)) throw new InvalidRequest('aiCount');
@@ -139,7 +141,7 @@ export class GameService {
         strategy: DEFAULT_STRATEGY,
       })),
     ];
-    const start = createGame({ gameId, seats, seed });
+    const start = createGame({ gameId, seats, seed, ...(length && { length }) });
     const progress = runAiLoop({ ...start, history: [], moves: [] });
     const at = this.#now().toISOString();
     const commit = await this.#state.create(

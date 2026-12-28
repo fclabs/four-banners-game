@@ -48,6 +48,7 @@ export function makeUpdate(view: Partial<PlayerUpdate['view']> = {}, version = 1
       rounds: 10,
       cardsPerPlayer: 3,
       pileCount,
+      maxPerPile: 2,
       dealer: 1,
       toAct: 0,
       trump: 'S',

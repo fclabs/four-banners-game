@@ -4,21 +4,27 @@ A card game of hidden positioning and battles.
 
 ## Overview
 
-- **Players:** 2 to 8 (probably best with 3 to 5)
+- **Players:** 2 to 6 (probably best with 3 to 5)
 - **Goal:** have the most points after the final round
 - **Cards:** a French-suited deck without jokers. Remove the four 2s, which are only used to choose the **trump**. The other 48 cards are the playing deck.
 - **Ranking, high to low:** A K Q J 10 9 8 7 6 5 4 3
 
 ## Rounds
 
-Choose the first dealer at random. Round 1 has 3 cards each, and each new round adds one card. The deal passes to the left each round.
+Choose the first dealer at random. Round 1 has 3 cards each, and the deal passes to the left each round.
 
-| Players | Largest hand | Rounds |
-|---|---|---|
-| 2, 3 or 4 | 12 | 10 |
-| 5 | 9 | 7 |
-| 6 | 8 | 6 |
-| 7 or 8 | 6 | 4 |
+There are two lengths, and in both every player deals the same number of times:
+
+- **Full game:** each round adds one card. Play as many rounds as the largest multiple of the player count that does not go over the largest hand.
+- **Short game:** one round per player, with hands spread evenly from 3 cards to the largest hand (halves rounded up). With 6 players it is the same as the full game.
+
+| Players | Largest hand | Full game | Short game (cards) |
+|---|---|---|---|
+| 2 | 12 | 10 rounds, 3 to 12 cards | 3, 12 |
+| 3 | 12 | 9 rounds, 3 to 11 cards | 3, 8, 12 |
+| 4 | 12 | 8 rounds, 3 to 10 cards | 3, 6, 9, 12 |
+| 5 | 9 | 5 rounds, 3 to 7 cards | 3, 5, 6, 8, 9 |
+| 6 | 8 | 6 rounds, 3 to 8 cards | 3, 4, 5, 6, 7, 8 |
 
 Each round has three parts: deal and trump, positioning and battle.
 
@@ -33,7 +39,8 @@ Each round has three parts: deal and trump, positioning and battle.
 | Cards in hand | Piles | Min. per pile | Max. per pile |
 |---|---|---|---|
 | 3 | 2 | 1 | 2 |
-| 4–6 | 3 | 1 | 3 |
+| 4 | 3 | 1 | 2 |
+| 5–6 | 3 | 1 | 3 |
 | 7–8 | 4 | 1 | 4 |
 | 9–10 | 5 | 1 | 5 |
 | 11–12 | 6 | 1 | 6 |
@@ -55,6 +62,9 @@ Resolve the piles in order, starting with pile 1.
    - If there is neither, nobody scores.
    - A player with no card there loses that position.
 4. A position is worth **1 point** only if the winning card beat at least one other card. If only one player has a card there, nobody scores it, whatever its suit. There is no bonus for winning the pile.
+
+**A card nobody answers is wasted.** If your card sits deeper in a pile than every rival's cards there, it cannot score, not even as the Ace of trumps. Stacking one pile high spends cards; matching your rivals' depth keeps them alive. For example, you put three cards in pile 1 and no rival has more than two there: your third card scores nothing.
+
 5. Whoever won the most points in the pile leads the next one. If tied, the tied player who won the latest position leads.
 
 ### Example

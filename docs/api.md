@@ -6,7 +6,7 @@ It saves every game, so play can stop and resume later, also across server resta
 
 | Method and path                 | Auth       | Request body                           | Success                             |
 | ------------------------------- | ---------- | -------------------------------------- | ----------------------------------- |
-| `POST /api/games`               | none       | `{ humanName, aiCount }`               | 201 `{ gameId, seatToken, update }` |
+| `POST /api/games`               | none       | `{ humanName, aiCount, length? }`      | 201 `{ gameId, seatToken, update }` |
 | `GET /api/games/{id}[?since=v]` | seat token | none                                   | 200 `PlayerUpdate`                  |
 | `POST /api/games/{id}/moves`    | seat token | `{ version, moveId, clientRequestId }` | 200 `PlayerUpdate`                  |
 
@@ -57,6 +57,7 @@ longer the latest.
 | ----------- | ----------------------------------------- |
 | `humanName` | String, 1 to 40 characters after trimming |
 | `aiCount`   | Integer, 1 to 5: how many opponents       |
+| `length`    | Optional, `full` (default) or `short`     |
 
 Name length is the JavaScript string length, so most emoji count as two.
 

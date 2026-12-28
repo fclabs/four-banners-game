@@ -121,7 +121,7 @@ describe('VC-521: rivals place one by one', () => {
     expect(handCounts()[0]).toBe('Bruno, 3 cartas en mano');
     await wait(1);
     expect(handCounts()[0]).toBe('Bruno, 2 cartas en mano');
-    expect(cell(0, 1).textContent).toBe('1');
+    expect(cell(0, 1).textContent).toBe('1\u00a0carta');
     expect(handCounts()[1]).toBe('Carla, 3 cartas en mano');
     locked();
 
@@ -210,6 +210,7 @@ describe('VC-522: the battle, pile by pile', () => {
         dealer: 0,
         cardsPerPlayer: 5,
         pileCount: 3,
+        maxPerPile: 2,
         trump: 'S',
       },
       placed(1, 1),
@@ -239,7 +240,7 @@ describe('VC-522: the battle, pile by pile', () => {
     expect(cards(1, 1)).toEqual(['1: Reina de corazones']);
     expect(winners()).toHaveLength(2);
     expect(cell(0, 1).querySelectorAll('[data-seat="1"]')).toHaveLength(2);
-    expect(cell(0, 2).textContent).toBe('1');
+    expect(cell(0, 2).textContent).toBe('1\u00a0carta');
     expect(totals()).toEqual(['Ana: 0 puntos', 'Bruno: 2 puntos']);
     expect(result(1)!.textContent).toContain('Sale: Bruno');
     expect(result(1)!.textContent).toContain('Palo de salida: corazones');
@@ -271,7 +272,16 @@ describe('VC-522: the battle, pile by pile', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Ronda 2 de 10 · 4 cartas');
     await wait(1);
 
-    // The new round, 9 s after pile 1, with the rival's first card.
+    // The summary stays until the button is pressed, however long that takes.
+    expect(status()).toBe('Ronda terminada');
+    expect(screen.getByRole('region', { name: 'Fin de la ronda 2' }).textContent).toContain(
+      'Ana: +2 (total 2)',
+    );
+    await wait(60_000);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Ronda 2 de 10 · 4 cartas');
+    await user.click(screen.getByRole('button', { name: 'Siguiente ronda' }));
+
+    // The new round, with the rival's first card.
     expect(sheetRows()).toEqual([
       ['2', '2', '2'],
       ['Total', '2', '2'],
@@ -303,6 +313,9 @@ describe('VC-522: the battle, pile by pile', () => {
     }
     advance();
     expect(state.roundPoints).toEqual({ 2: [2, 2] });
+    expect(state.table!.summary).toEqual({ round: 2, points: [2, 2] });
+    // Leaving the summary deals the next round and holds its first card.
+    advance();
 
     // The same update again does not restart the replay.
     expect(gameReducer(state, { type: 'adopt', update: after, source: 'create' })).toBe(state);
@@ -372,6 +385,7 @@ describe('VC-502: a new game replays from an empty table', () => {
           dealer: 0,
           cardsPerPlayer: 3,
           pileCount: 2,
+          maxPerPile: 2,
           trump: 'S',
         },
         placed(1, 1),

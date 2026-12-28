@@ -264,8 +264,8 @@ that import `app/layout` must mock `next/font/local`.
 ### Replay
 
 A new game and an accepted move are replayed: the page shows their events one step at a time, and
-only then the final table. Each placed card is held for 600 ms and each resolved pile for 3 s;
-other events have no pause. The hand is disabled meanwhile, and there is no way to skip. A game
+only then the final table. Each placed card is held for 600 ms, each resolved pile for 3 s and the
+summary of a finished round until its button is pressed; other events have no pause. The hand is disabled meanwhile, and there is no way to skip. A game
 read again (a reload, or recovery from a failed move) is shown at once, without replay.
 
 The shown totals grow pile by pile, while a round gets its row in the score sheet only when the
@@ -363,7 +363,8 @@ Check both themes (the toggle, or the DevTools emulation of `prefers-color-schem
 - At 390 × 844, 768 × 1024 and 1280 × 800, with a 40-character name, on every screen: no horizontal
   scroll, and no button or link under 44 × 44 px.
 - At 1280 × 800 the table does not scroll vertically, at any moment of a game. The largest rounds
-  are round 10 against 1 to 3 rivals, 7 against 4 and 6 against 5. Little height is left with 4
+  are round 10 against 1 rival, 9 against 2, 8 against 3, 5 against 4 and 6 against 5 (the last
+  round of a short game is as large or larger). Little height is left with 4
   rivals, so measure again after adding anything to the table or above it.
 
 ### Sizes
@@ -387,7 +388,6 @@ same command there.
   with many players, a heading can break inside a name.
 - The table can scroll vertically below 1280 × 800, as on phones in late rounds.
 - The replay cannot be skipped or sped up, and there is no sound.
-- The rules dialog opens scrolled to its `Cerrar` button when the rules do not fit the screen.
 - There are no end-to-end browser tests. Layout, themes, motion and keyboard use have been checked
   in Chrome only, and not on real phones.
 

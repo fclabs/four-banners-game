@@ -1,7 +1,9 @@
 // Rule tables: the round plan and the piles for each hand size.
 
 /** Raised by hand when a change alters what a saved game means. */
-export const ENGINE_VERSION = 2;
+export const ENGINE_VERSION = 3;
+
+export type GameLength = 'full' | 'short';
 
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 6;
@@ -41,25 +43,28 @@ export function largestHand(players: number): number {
   return lookUp(LARGEST_HAND, players, 'player count');
 }
 
-export function roundCount(players: number): number {
-  return largestHand(players) - FIRST_HAND_SIZE + 1;
-}
-
-/** Cards per player in each round, first round first. */
-export function roundSizes(players: number): number[] {
-  return Array.from({ length: roundCount(players) }, (_, i) => cardsPerPlayer(i + 1));
-}
-
-/** Cards per player in `round` (from 1). */
-export function cardsPerPlayer(round: number): number {
-  return round + FIRST_HAND_SIZE - 1;
+/**
+ * Cards per player in each round, first round first. A `full` game adds one card each round, for as
+ * many rounds as let every seat deal equally often. A `short` game has one round per seat, spread
+ * from the first hand size to the largest.
+ */
+export function roundSizes(players: number, length: GameLength = 'full'): number[] {
+  const largest = largestHand(players);
+  if (length === 'short') {
+    const step = (largest - FIRST_HAND_SIZE) / (players - 1);
+    return Array.from({ length: players }, (_, i) => Math.round(FIRST_HAND_SIZE + i * step));
+  }
+  const available = largest - FIRST_HAND_SIZE + 1;
+  const rounds = available - (available % players);
+  return Array.from({ length: rounds }, (_, i) => FIRST_HAND_SIZE + i);
 }
 
 export function pileCount(handSize: number): number {
   return lookUp(PILES_BY_HAND_SIZE, handSize, 'hand size');
 }
 
-/** The most cards one pile may hold: as many as there are piles. */
+/** The most cards one pile may hold: no more than the piles, and one card left for each other. */
 export function maxCardsPerPile(handSize: number): number {
-  return pileCount(handSize);
+  const piles = pileCount(handSize);
+  return Math.min(piles, handSize - (piles - 1) * MIN_CARDS_PER_PILE);
 }

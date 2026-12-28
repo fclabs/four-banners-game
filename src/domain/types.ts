@@ -37,6 +37,8 @@ export interface GameState {
   gameId: string;
   seed: string;
   seats: SeatInfo[];
+  /** Cards per player in each round, first round first. */
+  roundSizes: number[];
   phase: Phase;
   /** From 1. Fixes the cards per player and the pile count. */
   round: number;
@@ -80,6 +82,8 @@ export interface TableView {
   rounds: number;
   cardsPerPlayer: number;
   pileCount: number;
+  /** The most cards one pile takes this round. */
+  maxPerPile: number;
   dealer: number;
   toAct: number | null;
   trump: Suit;
@@ -111,6 +115,7 @@ export type GameEvent =
       dealer: number;
       cardsPerPlayer: number;
       pileCount: number;
+      maxPerPile: number;
       trump: Suit;
     }
   | { type: 'card-placed'; seat: number; pile: number; position: number }

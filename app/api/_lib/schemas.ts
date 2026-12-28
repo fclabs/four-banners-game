@@ -25,6 +25,7 @@ export const CreateGameBodySchema = z.strictObject({
     return length >= 1 && length <= MAX_HUMAN_NAME;
   }),
   aiCount: z.int().min(1).max(5),
+  length: z.enum(['full', 'short']).optional(),
 });
 
 /** `POST /api/games/{id}/moves`. */
@@ -68,6 +69,7 @@ const PlayerViewSchema = z.strictObject({
   rounds: ordinal,
   cardsPerPlayer: ordinal,
   pileCount: ordinal,
+  maxPerPile: ordinal,
   dealer: count,
   toAct: count.nullable(),
   trump: SuitSchema,

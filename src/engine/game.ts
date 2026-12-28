@@ -5,11 +5,10 @@ import {
   MAX_PLAYERS,
   MIN_CARDS_PER_PILE,
   MIN_PLAYERS,
-  cardsPerPlayer,
   maxCardsPerPile,
   pileCount,
-  roundCount,
   roundSizes,
+  type GameLength,
 } from '../domain/rules';
 import type { GameEvent, GameState, LegalMove, SeatInfo, Transition } from '../domain/types';
 import { resolveBattle } from './battle';
@@ -37,7 +36,7 @@ function leftOf(state: GameState, seat: number): number {
 function deal(state: GameState): GameEvent {
   const { seed, round, dealer } = state;
   const players = state.seats.length;
-  const cards = cardsPerPlayer(round);
+  const cards = state.roundSizes[round - 1]!;
   const piles = pileCount(cards);
 
   const rng = deriveRng(seed, 'deal', round);
@@ -59,12 +58,18 @@ function deal(state: GameState): GameEvent {
     dealer,
     cardsPerPlayer: cards,
     pileCount: piles,
+    maxPerPile: maxCardsPerPile(cards),
     trump: state.trump,
   };
 }
 
-export function createGame(input: { gameId: string; seats: SeatInfo[]; seed: string }): Transition {
-  const { gameId, seats, seed } = input;
+export function createGame(input: {
+  gameId: string;
+  seats: SeatInfo[];
+  seed: string;
+  length?: GameLength;
+}): Transition {
+  const { gameId, seats, seed, length = 'full' } = input;
   const problems: string[] = [];
   if (seats.length < MIN_PLAYERS || seats.length > MAX_PLAYERS) {
     problems.push(`expected ${MIN_PLAYERS} to ${MAX_PLAYERS} seats, got ${seats.length}`);
@@ -83,6 +88,8 @@ export function createGame(input: { gameId: string; seats: SeatInfo[]; seed: str
     gameId,
     seed,
     seats: copySeats(seats),
+    // Checked above: the seat count has a round plan.
+    roundSizes: roundSizes(seats.length, length),
     phase: 'positioning',
     round: 1,
     dealer: deriveRng(seed, 'dealer').int(0, seats.length - 1),
@@ -97,7 +104,7 @@ export function createGame(input: { gameId: string; seats: SeatInfo[]; seed: str
     type: 'game-started',
     gameId,
     seats: copySeats(seats),
-    roundSizes: roundSizes(seats.length),
+    roundSizes: [...state.roundSizes],
   };
   return { state, events: [started, deal(state)] };
 }
@@ -118,7 +125,7 @@ export function legalMoves(state: GameState, seat: number): LegalMove[] {
     return [];
   }
   const hand = state.hands[seat]!;
-  const max = maxCardsPerPile(cardsPerPlayer(state.round));
+  const max = maxCardsPerPile(state.roundSizes[state.round - 1]!);
   const sizes = state.piles.map((pile) => pile[seat]!.length);
   const empty = sizes.filter((size) => size < MIN_CARDS_PER_PILE).length;
   // The cards left after placing must still fill every pile that would stay empty.
@@ -154,7 +161,7 @@ function endRound(state: GameState): GameEvent[] {
     totals: [...state.scores],
   });
 
-  if (state.round < roundCount(state.seats.length)) {
+  if (state.round < state.roundSizes.length) {
     state.round += 1;
     state.dealer = leftOf(state, state.dealer);
     events.push(deal(state));
